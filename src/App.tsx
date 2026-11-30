@@ -1,3 +1,4 @@
+import { motherVoiceEventId, motherVoiceFor } from './motherVoice';
 import { activateLanguage, getLanguage, loadLanguage, localizeChoice, localizePage, t, tr, useLocale } from './i18n';
 import { AudioButton } from './components/AudioButton';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -223,6 +224,9 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const scene = game ? sceneById(game.sceneId) : SCENES[0];
   const beats = useMemo(() => screen === 'play' && game ? compileScene(game.sceneId, profile, game) : [], [screen, game, profile]);
   const beat = beats.find(item => item.id === game?.beatId) ?? beats[0] ?? null;
+  const motherVoice = motherVoiceFor(beat);
+  const motherEvent = motherVoice && beat ? motherVoiceEventId(beat.id) : undefined;
+  const motherSpeaking = !!motherEvent && audioState.dialogue === motherEvent;
   const text = beat?.kind === 'text' ? localizePage(beat.id, beat.text) : '';
   const typing = useTypewriter(screen === 'play' ? `${beat?.id}:${language}` : undefined, screen === 'play' ? text : '', isSkipping ? 0 : settings.textSpeed, !!intro);
   const background = screen === 'home' ? campaign === 'overseas' ? 'modern-sunset' : 'hero' : beat?.background ?? 'hero';
@@ -389,10 +393,11 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     if ((!auto && !isSkipping) || modal || intro || hidden || loadingReading || !pageVisible || screen !== 'play' || !beat || beat.kind !== 'text') return;
     if (isSkipping && !skipPool.current.has(beat.id)) { stopSkipping(); notify('已到达未读的故事。'); return; }
     if (!typing.done && !isSkipping) return;
+    if (!isSkipping && motherSpeaking) return;
     const delay = isSkipping ? 90 : autoDelayFor(text, settings.autoDelay, beat.id, language);
     const timer = setTimeout(advanceReading, delay);
     return () => clearTimeout(timer);
-  }, [auto, isSkipping, modal, intro, hidden, loadingReading, pageVisible, screen, beat, typing.done, settings.autoDelay, text, language, notify, stopSkipping, advanceReading]);
+  }, [auto, isSkipping, modal, intro, hidden, loadingReading, pageVisible, screen, beat, typing.done, settings.autoDelay, text, language, notify, stopSkipping, advanceReading, motherSpeaking]);
 
   useEffect(() => {
     if (screen === 'play' && beat?.kind === 'choice' && !modal && !intro) sound.prepareUi('stamp');
@@ -693,7 +698,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     : '';
   const toastNotice = toast && <div className={`toast ${modal ? 'toast--inline' : ''}`} key={toastKey} role="status"><span className="toast-seal" aria-hidden="true"><Check size={13} strokeWidth={2} /></span><span>{t(toast, ...toastParameters.current)}</span><button onClick={() => setToast('')} aria-label={t("关闭提示")}><X size={13} /></button></div>;
 
-  return <main data-playing-track={audioState.playing ? audioState.track ?? undefined : undefined} className={`app app--${screen} ${modal ? 'app--modal' : ''} ${hidden ? 'app--hidden' : ''} ${intro ? 'app--intro' : ''} ${beat?.kind === 'choice' && screen === 'play' ? 'app--choice' : ''}`}>
+  return <main data-mother-speaking={motherSpeaking ? motherEvent : undefined} data-playing-track={audioState.playing ? audioState.track ?? undefined : undefined} className={`app app--${screen} ${modal ? 'app--modal' : ''} ${hidden ? 'app--hidden' : ''} ${intro ? 'app--intro' : ''} ${beat?.kind === 'choice' && screen === 'play' ? 'app--choice' : ''}`}>
     <SceneArt name={background} cg={cg?.file} motion={!settings.reducedMotion && !cg} readingId={screen === 'play' ? beat?.id ?? null : null} blackout={blackout} tone={tone} onPhotoVisible={setPhotoVisible} />
     <Atmosphere scene={background} reduced={settings.reducedMotion || blackout} />
 
@@ -742,7 +747,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
           <div className="dialogue-mist" aria-hidden="true" />
           <div className="dialogue-body">
             {tr(relic && !hidden && !intro && <button className="relic-cue" data-relic={relic.id} onClick={() => { openModal('journal', { keepAuto: true }); setJournalRelic(relic.id); }} aria-label={tr(t("细看{0}", relic.title))}><InkBrush size={15} /><span>{t("物笺 ·")}{' '}{tr(relic.title)}</span><ArrowRight size={13} /></button>)}
-            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}</div>)}
+            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro} aria-label={language === 'en' ? 'Replay mother’s line' : '重听母亲这句'} onClick={async () => { await sound.unlock(currentSettings.current); sound.replayDialogue(motherEvent); }}>{language === 'en' ? 'Replay voice' : '重听'}</button>}</div>)}
             <button className="dialogue-advance" onClick={event => next(event.detail > 0 ? { x: event.clientX, y: event.clientY } : { x: -9999, y: -9999 })} aria-label={tr(typing.done ? '继续' : '立即显示全文')}><p className="dialogue-text" data-testid="dialogue-text" data-beat-id={beat.id} aria-label={text}><span aria-hidden="true">{text.slice(0, typing.count)}</span><span aria-hidden="true" className="unrevealed">{text.slice(typing.count)}</span><span className={`advance-indicator ${typing.done ? 'is-ready' : ''}`} aria-hidden="true" /></p></button>
             <footer className="dialogue-footer">
               <div className="scene-bookmark" title={t("进度已自动保存")}><span className="autosaved-dot" /><span>{t("已留存")}</span><span className="dialogue-page" title={section ? `本节 · ${section.title}` : undefined}>{tr(sectionPage)}<i> / {tr(sectionBeats.length)}</i></span></div>
@@ -760,7 +765,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
               </nav>
             </footer>
           </div>
-          {tr(auto && typing.done && !modal && !intro && !hidden && pageVisible && !settings.reducedMotion && <span className="auto-reading-countdown" key={`${beat.id}:${settings.autoDelay}`} aria-hidden="true" style={{ animationDuration: `${autoDelayFor(text, settings.autoDelay, beat.id, language)}ms` }} />)}
+          {tr(auto && typing.done && !modal && !intro && !hidden && pageVisible && !settings.reducedMotion && !motherSpeaking && <span className="auto-reading-countdown" key={`${beat.id}:${settings.autoDelay}`} aria-hidden="true" style={{ animationDuration: `${autoDelayFor(text, settings.autoDelay, beat.id, language)}ms` }} />)}
         </section>
         {tr(hidden && !viewPhoto && <div className="hidden-hint">{t("点击画面，或按 H，继续听故事。")}</div>)}
       </>)}

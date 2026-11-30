@@ -706,6 +706,94 @@
       "integratedLUFS": -26.48,
       "truePeakDB": -9.75,
       "source": "Original deterministic procedural sound design"
+    },
+    {
+      "file": "voice-shenci-mother-wake.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 01: wake",
+      "loop": false,
+      "seconds": 8.49,
+      "bytes": 137134,
+      "integratedLUFS": -19.5,
+      "truePeakDB": -7.9,
+      "source": "User supplied MP3 01; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-rebuke.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 02: breakfast-rebuke",
+      "loop": false,
+      "seconds": 10.53,
+      "bytes": 169735,
+      "integratedLUFS": -19.4,
+      "truePeakDB": -4.4,
+      "source": "User supplied MP3 02; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-reassure.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 02: breakfast-reassure",
+      "loop": false,
+      "seconds": 7.99,
+      "bytes": 128775,
+      "integratedLUFS": -19.4,
+      "truePeakDB": -5.5,
+      "source": "User supplied MP3 02; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-ask.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 03: breakfast-ask",
+      "loop": false,
+      "seconds": 5.74,
+      "bytes": 92831,
+      "integratedLUFS": -19.4,
+      "truePeakDB": -6.2,
+      "source": "User supplied MP3 03; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-streams.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 04: breakfast-streams",
+      "loop": false,
+      "seconds": 12.54,
+      "bytes": 201918,
+      "integratedLUFS": -19.4,
+      "truePeakDB": -6.9,
+      "source": "User supplied MP3 04; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-compare.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 05: breakfast-compare",
+      "loop": false,
+      "seconds": 11.43,
+      "bytes": 183946,
+      "integratedLUFS": -19.5,
+      "truePeakDB": -5.2,
+      "source": "User supplied MP3 05; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-takeout.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 06: breakfast-takeout",
+      "loop": false,
+      "seconds": 7.8,
+      "bytes": 125849,
+      "integratedLUFS": -19.5,
+      "truePeakDB": -7.8,
+      "source": "User supplied MP3 06; FFmpeg trim and level only"
+    },
+    {
+      "file": "voice-shenci-mother-breakfast-math.mp3",
+      "kind": "voice",
+      "title": "Shen Ci mother - recording 07: breakfast-math",
+      "loop": false,
+      "seconds": 30.87,
+      "bytes": 494907,
+      "integratedLUFS": -19.5,
+      "truePeakDB": -4.5,
+      "source": "User supplied MP3 07; FFmpeg trim and level only"
     }
   ]
 }

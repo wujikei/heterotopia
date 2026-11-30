@@ -1,0 +1,90 @@
+{
+  "shenci-d-0-1:19:0": {
+    "file": "voice-shenci-mother-wake.mp3",
+    "seconds": 8.49,
+    "text": "还不起床吗，小辞？你爸过完早都出门了，你再磨蹭又该迟到哒。",
+    "recording": 1,
+    "sourceRange": [
+      0.28,
+      8.77
+    ],
+    "sourceSha256": "cafa8a1744442bff80e945475224ea720631ddf91fe4f221b0c526d591bbd579"
+  },
+  "shenci-d-0-2:5:0": {
+    "file": "voice-shenci-mother-breakfast-rebuke.mp3",
+    "seconds": 10.53,
+    "text": "怎么说话的。今天你唐叔、杨姨都不在屋，小瑾过来吃个早饭，还要先跟你报备呀？",
+    "recording": 2,
+    "sourceRange": [
+      0.31,
+      10.84
+    ],
+    "sourceSha256": "438ee6046f3c86708ae95093f560c352ae4b919358263d8a7bf8efc56a594586"
+  },
+  "shenci-d-0-2:6:0": {
+    "file": "voice-shenci-mother-breakfast-reassure.mp3",
+    "seconds": 7.99,
+    "text": "小瑾，你别往心里去啊，这孩子最近也不知道怎么了，神神叨叨的。",
+    "recording": 2,
+    "sourceRange": [
+      11.22,
+      19.21
+    ],
+    "sourceSha256": "438ee6046f3c86708ae95093f560c352ae4b919358263d8a7bf8efc56a594586"
+  },
+  "shenci-d-0-2:10:0": {
+    "file": "voice-shenci-mother-breakfast-ask.mp3",
+    "seconds": 5.74,
+    "text": "小瑾，最近都不见你来找小辞，是不是生他气啦？",
+    "recording": 3,
+    "sourceRange": [
+      0.25,
+      5.99
+    ],
+    "sourceSha256": "d5afa1c16dae52ed7396ae4d8088b69d16aa1990dcfa691f1a041c7575dd9080"
+  },
+  "shenci-d-0-2:16:0": {
+    "file": "voice-shenci-mother-breakfast-streams.mp3",
+    "seconds": 12.54,
+    "text": "是不是马上要分科了？你们老师说过没有？我们家这笨小子，数学也不知道抓紧啊。小瑾，你文理考虑好了没？",
+    "recording": 4,
+    "sourceRange": [
+      0.19,
+      12.73
+    ],
+    "sourceSha256": "72b50fbcdfd958c328c443c8a70db6f8ef9f554a5624da9772e8e7bbaaacf613"
+  },
+  "shenci-d-0-2:23:0": {
+    "file": "voice-shenci-mother-breakfast-compare.mp3",
+    "seconds": 11.43,
+    "text": "哎，小瑾成绩好，选什么都好。我们家沈辞要是有小瑾一半好学就好了。",
+    "recording": 5,
+    "sourceRange": [
+      0.32,
+      11.75
+    ],
+    "sourceSha256": "96d5b9378c2906760f69584c7a1e58a2401701db069885ce62bbde564bb36078"
+  },
+  "shenci-d-0-2:29:0": {
+    "file": "voice-shenci-mother-breakfast-takeout.mp3",
+    "seconds": 7.8,
+    "text": "面窝带上！你这才吃几口。豆浆，豆浆也拿着！",
+    "recording": 6,
+    "sourceRange": [
+      0.37,
+      8.17
+    ],
+    "sourceSha256": "6124c009fb8a29bb82d25a0e8d90427101d3f326bcf16d5291c73a9ac873fa61"
+  },
+  "shenci-d-0-2:20:0": {
+    "file": "voice-shenci-mother-breakfast-math.mp3",
+    "seconds": 30.87,
+    "text": "你数学不也挺好？啊？小瑾数学也不差吧，理三门的成绩是不是也都挺好？你可别听外面那些人说什么女孩子就得学文科、女孩子数学都不好。我前两天才看一个数据，这根本就是刻板印象。数学好的女生也比比皆是。",
+    "recording": 7,
+    "sourceRange": [
+      0.33,
+      31.2
+    ],
+    "sourceSha256": "21bc586116afe042817794f8731c20eacfe342be6085874177f723074a3a334d"
+  }
+}

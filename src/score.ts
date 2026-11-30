@@ -1,3 +1,4 @@
+import { motherVoiceEventId, motherVoiceFor } from './motherVoice';
 import { isShenci } from './shenci';
 import { SHENCI_STORY } from './story';
 import rawSoundtrack from './data/soundtrack.json';
@@ -19,8 +20,8 @@ export const trackById = (id: MusicId) => SOUNDTRACK.find(track => track.id === 
 type EmbeddedAudio = typeof globalThis & { __HETEROTOPIA_AUDIO__?: Record<string, string> };
 export const audioAsset = (file: string) => (globalThis as EmbeddedAudio).__HETEROTOPIA_AUDIO__?.[file] ?? `${import.meta.env?.BASE_URL ?? './'}audio/${file}`;
 
-export interface Effect { id: EffectId; at?: number; gain?: number; pan?: number }
-export interface SoundEvent { id: string; effects: Effect[] }
+export type Effect = { at?: number; gain?: number; pan?: number } & ({ id: EffectId; file?: never } | { id?: never; file: string });
+export interface SoundEvent { id: string; effects: Effect[]; dialogue?: true }
 export type UiSoundKind = 'page' | 'choice' | 'stamp' | 'open' | 'close' | 'toggle' | 'bell' | 'save' | 'preview';
 
 /** Existing recordings only. UI intent stays separate from screenplay cues. */
@@ -607,6 +608,15 @@ export function scoreFrame(sceneId: string, beat: Beat | null): ScoreFrame {
   }
   if (beat.kind === 'ending' && ENDING_EFFECTS[beat.ending]?.length) {
     frame.events.push({ id: `ending:${beat.ending}`, effects: ENDING_EFFECTS[beat.ending]! });
+  }
+  const spoken = motherVoiceFor(beat);
+  if (spoken) {
+    frame.cue = motherVoiceEventId(beat.id);
+    frame.musicGain *= .48;
+    frame.musicFade = .20;
+    frame.ambience = frame.ambience.map(([id, level]) => [id, level * .62]);
+    frame.ambienceFade = .20;
+    frame.events.push({ id: frame.cue, dialogue: true, effects: [{ file: spoken.file, gain: 1 }] });
   }
   return frame;
 }

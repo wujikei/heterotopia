@@ -1,3 +1,4 @@
+import { SHENCI_MOTHER_VOICES } from '../src/motherVoice';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import test from 'node:test';
@@ -30,7 +31,7 @@ test('all scenes have authored music, valid environmental layers and stable scre
       frame.ambience.forEach(([id, level]) => { assert.ok(AMBIENCE_IDS.includes(id)); assert.ok(level >= 0 && level <= 1); });
       const block = Number(item.audioCueId.split(':')[1]);
       assert.equal(scene.blocks[block].tag.split('·')[0], '音效');
-      frame.events.forEach(event => event.effects.forEach(effect => assert.ok(EFFECT_IDS.includes(effect.id))));
+      frame.events.forEach(event => event.effects.forEach(effect => assert.ok(effect.id !== undefined && EFFECT_IDS.includes(effect.id))));
     }
   }
   for (const id of Object.keys(CUE_EFFECTS)) {
@@ -208,7 +209,7 @@ test('the listening room unlocks music from visited scenes without exposing futu
 
 test('every shipped audio asset has provenance, duration, peak headroom and a matching file', () => {
   const manifest = JSON.parse(readFileSync(new URL('../public/audio/manifest.json', import.meta.url), 'utf8'));
-  const names = [...SOUNDTRACK.map(track => track.file), ...AMBIENCE_IDS.map(id => `amb-${id}.mp3`), ...EFFECT_IDS.map(id => `sfx-${id}.mp3`)];
+  const names = [...SOUNDTRACK.map(track => track.file), ...AMBIENCE_IDS.map(id => `amb-${id}.mp3`), ...EFFECT_IDS.map(id => `sfx-${id}.mp3`), ...Object.values(SHENCI_MOTHER_VOICES).flatMap(row => row ? [row.file] : [])];
   assert.deepEqual(SOUNDTRACK.map(track => track.id), [...MUSIC_IDS]);
   assert.equal(new Set(names).size, names.length);
   assert.deepEqual(manifest.files.map((file: { file: string }) => file.file).sort(), names.sort());

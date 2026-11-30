@@ -536,3 +536,6 @@
     display: none;
   }
 }
+
+.mother-voice-replay { min-height: 44px; padding: 0 .62em; color: var(--gold-bright); border: 1px solid #9e815561; border-radius: 2px; font-size: .72rem; }
+.mother-voice-replay:disabled { opacity: .4; }
