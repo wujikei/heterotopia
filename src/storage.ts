@@ -17,7 +17,8 @@ function read<T>(key: string, fallback: T, campaign: Campaign = 'original'): T {
 
 export const loadCampaign = (): Campaign => {
   const value = read<unknown>('campaign', null);
-  return value === 'overseas' || value === 'original' || value === 'shenci' ? value : 'original';
+  // Retire the V6 entry preference without changing or deleting any save data.
+  return value === 'overseas' ? 'overseas' : 'shenci';
 };
 
 export function persist(key: string, value: unknown, campaign: Campaign = 'original'): boolean {

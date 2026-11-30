@@ -109,7 +109,22 @@ if (standalone) {
 }
 const cssMatch = html.match(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/);
 if (!cssMatch) throw new Error('Built CSS link was not found');
-let css = await readFile(path.join(dist, cssMatch[1]), 'utf8');
+// The bundled IIFE includes lazy modal code; its component CSS must be
+// embedded too, not just the website entry stylesheet.
+const scriptMatch = html.match(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/);
+if (!scriptMatch) throw new Error('Built script was not found');
+// The website keeps a lazy story chunk. The downloadable edition deliberately
+// bundles that same source into one IIFE, including every dynamic import.
+const bundled = await build({
+  configFile: false, root, base: './', plugins: [react()],
+  build: { write: false, cssCodeSplit: false, emptyOutDir: false,
+    rollupOptions: { input: path.join(root, 'src/main.tsx'), output: { format: 'iife', inlineDynamicImports: true } },
+  },
+});
+const portableStyles = bundled.output.filter(item => item.type === 'asset' && item.fileName.endsWith('.css'));
+if (!portableStyles.length) throw new Error('Portable stylesheet was not built');
+let css = portableStyles.map(item => typeof item.source === 'string' ? item.source : Buffer.from(item.source).toString('utf8')).join('\n');
+if (!css.includes('.overseas-opening__portraits')) throw new Error('Portable build is missing overseas opening styles');
 const fontFiles = await readdir(path.join(dist, 'fonts'));
 for (const name of fontFiles.filter(name => name.endsWith('.woff2'))) {
   const data = await readFile(path.join(dist, 'fonts', name));
@@ -124,16 +139,6 @@ for (const match of css.matchAll(/url\(([^)]+)\)/g)) {
   }
 }
 html = html.replace(cssMatch[0], () => `<style>${css}</style>`);
-const scriptMatch = html.match(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/);
-if (!scriptMatch) throw new Error('Built script was not found');
-// The website keeps a lazy story chunk. The downloadable edition deliberately
-// bundles that same source into one IIFE, including every dynamic import.
-const bundled = await build({
-  configFile: false, root, base: './', plugins: [react()],
-  build: { write: false, cssCodeSplit: false, emptyOutDir: false,
-    rollupOptions: { input: path.join(root, 'src/main.tsx'), output: { format: 'iife', inlineDynamicImports: true } },
-  },
-});
 const entry = bundled.output.find(item => item.type === 'chunk' && item.isEntry);
 if (!entry || entry.imports.length || entry.dynamicImports.length) throw new Error('Portable edition still has external JavaScript chunks');
 const js = entry.code.replaceAll('</script', '<\\/script');
