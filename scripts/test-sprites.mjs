@@ -66,7 +66,7 @@ async function check(label, state, run, options = {}) {
   page.on('pageerror', error => errors.push(`${label}: ${error.message}`));
   try {
     await options.setup?.(page);
-    await page.goto(base);
+    await page.goto(new URL('?edition=archive-v6',base).href);
     await page.evaluate(() => document.fonts.ready);
     await options.home?.(page);
     await page.getByRole('button', { name: /^续梦/ }).click();

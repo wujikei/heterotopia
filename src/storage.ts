@@ -18,7 +18,8 @@ function read<T>(key: string, fallback: T, campaign: Campaign = 'original'): T {
 export const loadCampaign = (): Campaign => {
   const value = read<unknown>('campaign', null);
   // Retire the V6 entry preference without changing or deleting any save data.
-  return value === 'overseas' ? 'overseas' : 'shenci';
+  const archive = typeof location !== 'undefined' && new URLSearchParams(location.search).get('edition') === 'archive-v6';
+  return value === 'overseas' ? 'overseas' : archive && value !== 'shenci' ? 'original' : 'shenci';
 };
 
 export function persist(key: string, value: unknown, campaign: Campaign = 'original'): boolean {

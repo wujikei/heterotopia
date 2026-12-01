@@ -25,7 +25,7 @@ async function open(viewport = { width: 1280, height: 800 }, setup, settings = {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await setup?.(page);
-  await page.goto(base);
+  await page.goto(seed.campaign === 'overseas' ? base : new URL('?edition=archive-v6',base).href);
   await page.getByRole('heading', { name: '异托邦' }).waitFor();
   return { context, page };
 }
@@ -57,7 +57,7 @@ try {
     if (!scenario.lightweight) {
       await page.route('**/assets/index-*.js', async route => { await entryGate; await route.continue(); });
     }
-    const navigation = page.goto(base);
+    const navigation = page.goto(scenario.campaign === 'original' ? new URL('?edition=archive-v6',base).href : base);
     try {
       await titleRequest;
     } finally { unlockScript(); }

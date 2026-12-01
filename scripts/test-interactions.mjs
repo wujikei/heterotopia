@@ -53,7 +53,7 @@ async function check(label, run, options = {}) {
   page.on('pageerror', error => errors.push(`${label}: ${error.message}`));
   page.on('response', response => { if (response.status() >= 400 && !response.url().includes('favicon.ico')) errors.push(`${response.status()} ${response.url()}`); });
   try {
-    await page.goto(base);
+    await page.goto(new URL('?edition=archive-v6',base).href);
     await page.evaluate(() => document.fonts.ready);
     if (data.state) await page.getByRole('button', { name: /^续梦/ }).click();
     const beat = data.state ? currentBeat(data.state, data.profile) : null;

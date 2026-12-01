@@ -97,6 +97,13 @@ const SCENE_TITLES: Readonly<Partial<Record<string, string>>> = {
   'shenci-k-F-6': '梦退潮时',
   'shenci-k-G-4': '风过河岸',
   'shenci-k-Z-7': '药铺',
+  'modern-o-0-1': '一字问来处',
+  'modern-o-0-2': '第三声之后',
+  'modern-c-1-13': '同一清晨，两条路',
+  'modern-o-4-1': '灯下分一碗面',
+  'modern-o-4-2': '留白里的何',
+  'modern-o-5-7': '半规落日',
+  'shenci-d-1-13': '晨雾里的两条路',
 };
 
 export function presentStoryText(id: string, source: string): string {

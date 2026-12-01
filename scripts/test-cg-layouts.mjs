@@ -38,7 +38,7 @@ async function open(id, viewport, route) {
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
   await route?.(page);
-  await page.goto(base);
+  await page.goto(new URL('?edition=archive-v6',base).href);
   await page.getByRole('button', { name: /^续梦/ }).click();
   await page.locator('.app--play').waitFor();
   const intro = page.getByRole('button', { name: '进入故事', exact: true });

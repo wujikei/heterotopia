@@ -52,7 +52,7 @@ async function open(state = reading, viewport = { width: 1280, height: 800 }, ex
   const failedRequests = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText }));
-  await page.goto(base);
+  await page.goto(new URL('?edition=archive-v6',base).href);
   await page.getByRole('button', { name: /^续梦/ }).click();
   try {
     // Use the main frame: Windows WebKit can delay isolated-world selector
@@ -156,7 +156,7 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     await page.route(new RegExp('/assets/story-[^/]+[.]js$'), async route => { await gate; await route.continue().catch(() => {}); });
     try {
-      await page.goto(base);
+      await page.goto(new URL('?edition=archive-v6',base).href);
       await page.getByRole('button', { name: '人物志', exact: true }).click();
       const card = page.locator(`.character-card[data-character="${first.key}"]`);
       await card.waitFor();

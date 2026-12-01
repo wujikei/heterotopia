@@ -133,7 +133,7 @@ try {
   assert.equal(await page.getByRole('button', { name: '试听《何的回声》', exact: true }).count(), 0);
   await page.evaluate(() => { localStorage.setItem('heterotopia.v1.campaign', JSON.stringify('original')); location.reload(); });
   await page.waitForLoadState('domcontentloaded');
-  await page.getByRole('button', { name: /沈辞.*原篇/ }).waitFor();
+  await page.getByRole('button', { name: /沈辞.*新版/ }).waitFor();
   const separated = await page.evaluate(() => ({ modern: JSON.parse(localStorage.getItem('heterotopia.v1.overseas.autosave') || 'null'), original: JSON.parse(localStorage.getItem('heterotopia.v1.autosave') || 'null') }));
   assert.equal(separated.modern?.campaign, 'overseas');
   assert.deepEqual(separated.modern?.overseasIdentity, { tone: 'deep', tradition: '2' });

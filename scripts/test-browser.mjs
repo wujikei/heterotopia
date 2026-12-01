@@ -16,7 +16,7 @@ const page = await context.newPage();
 page.on('pageerror', error => errors.push(error.message));
 page.on('response', response => { if (response.status() >= 400 && !response.url().includes('favicon.ico')) errors.push(`${response.status()} ${response.url()}`); });
 try {
-await page.goto(base);
+await page.goto(new URL('?edition=archive-v6',base).href);
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(1900);
 await page.screenshot({ path: screenshotPath('01-home-desktop.png'), fullPage: true });

@@ -95,7 +95,7 @@ async function open(fixture, viewport = { width: 1440, height: 900 }, { persiste
   page.on('request', request => {
     if (/^https?:/.test(request.url())) errors.push(`Unexpected network dependency: ${request.url()}`);
   });
-  await page.goto(gameUrl);
+  await page.goto(new URL('?edition=archive-v6',gameUrl).href);
   await page.evaluate(() => document.fonts.ready);
   if (fixture) await page.getByRole('button', { name: /^续梦/ }).click();
   const beat = fixture ? currentBeat(fixture.state, fixture.profile) : null;
@@ -172,7 +172,7 @@ async function verifyPersistentSave() {
   restoredPage.on('request', request => {
     if (/^https?:/.test(request.url())) errors.push(`Unexpected network dependency after restart: ${request.url()}`);
   });
-  await restoredPage.goto(gameUrl);
+  await restoredPage.goto(new URL('?edition=archive-v6',gameUrl).href);
   await restoredPage.waitForFunction(() => [...document.querySelectorAll('button')].some(button => /^续梦/.test(button.textContent) && !button.disabled));
   const restoredStorage = await restoredPage.evaluate(() => ({
     state: JSON.parse(localStorage.getItem('heterotopia.v1.autosave')),

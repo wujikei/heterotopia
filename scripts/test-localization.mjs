@@ -43,7 +43,7 @@ try {
       page.on('pageerror', error => errors.push(error.message));
       page.on('requestfailed', request => errors.push(`${request.url()}: ${request.failure()?.errorText}`));
       page.on('request', request => { if (/^https?:/.test(request.url()) && !request.url().startsWith(base)) errors.push(`Remote dependency: ${request.url()}`); });
-      await page.goto(base);
+      await page.goto(new URL('?edition=archive-v6',base).href);
       await page.waitForFunction(() => document.documentElement.lang === 'zh-CN');
       await page.getByRole('button', { name: '阅读设置' }).click();
       const select = page.locator('#reading-language');

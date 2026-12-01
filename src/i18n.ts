@@ -23,7 +23,12 @@ export function loadLanguage(next: Language): Promise<void> {
     const load = loaders[`./data/locales/${next}/${part}.json`];
     if (!load) throw new Error('Language pack unavailable');
     return (await load()).default;
-  })).then(([ui, story]) => { packs.set(next, { ui, story }); }).finally(() => loading.delete(next));
+  })).then(async ([ui, story]) => {
+    if (next === 'en') {
+      const [{ default: overseas }, { default: shenci }, { default: reviewed }, { default: releaseUi }, { default: opening }] = await Promise.all([import('./data/locales/en/overseas-auto.json'), import('./data/locales/en/shenci-auto.json'), import('./data/locales/en/overseas-reviewed.json'), import('./data/locales/en/two-volume-ui.json'), import('./data/locales/en/opening-auto.json')]);
+      packs.set(next, { ui: { ...overseas.ui, ...shenci.ui, ...opening.ui, ...ui, ...releaseUi }, story: { ...story, ...overseas.story, ...shenci.story, ...opening.story, ...reviewed } });
+    } else packs.set(next, { ui, story });
+  }).finally(() => loading.delete(next));
   loading.set(next, request);
   return request;
 }

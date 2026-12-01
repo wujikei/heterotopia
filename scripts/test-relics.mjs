@@ -38,7 +38,7 @@ async function open(sceneId, beatId, profile = full, viewport = { width: 390, he
   page.setDefaultTimeout(15000);
   page.on('pageerror', error => errors.push(error.message));
   await setup?.(page);
-  await page.goto(base);
+  await page.goto(new URL('?edition=archive-v6',base).href);
   await page.getByRole('button', { name: /^续梦/ }).click();
   await page.locator('.game-screen').waitFor();
   return { context, page, state };

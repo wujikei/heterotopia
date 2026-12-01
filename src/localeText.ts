@@ -17,7 +17,14 @@ export function translate(source: string, catalog: Catalog, parameters: unknown[
 export function storyText(id: string, source: string, pack?: LanguagePack): string {
   const display = presentStoryText(id, source);
   if (!display) return display;
-  if (display !== source) return pack?.ui[display] ?? display;
+  const memory = id.startsWith('modern-') && /^（“(.+)”——那一边的句子，还留在你心里。）$/.exec(display);
+  if (memory && pack?.ui[memory[1]] && pack.ui['那一边的句子，还留在你心里。']) {
+    return `“${pack.ui[memory[1]]}” — ${pack.ui['那一边的句子，还留在你心里。']}`;
+  }
+  if (memory) return display;
+  // New-volume translations are page keyed. Dynamic return memories are
+  // translated by their displayed phrase, not the template page.
+  if (display !== source) return pack?.ui[display] ?? pack?.story[id] ?? display;
   return pack?.story[id] ?? pack?.ui[source] ?? source;
 }
 

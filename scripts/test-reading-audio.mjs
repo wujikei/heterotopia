@@ -54,7 +54,7 @@ async function open(state, settings) {
   }, { state, profile, settings });
   const page = await context.newPage();
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(base);
+  await page.goto(new URL('?edition=archive-v6',base).href);
   await page.getByRole('button', { name: /^续梦/ }).click();
   await page.locator('.game-screen').waitFor();
   return { context, page };

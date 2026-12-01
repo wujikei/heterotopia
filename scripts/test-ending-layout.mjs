@@ -28,8 +28,8 @@ try {
       const page = await context.newPage();
       page.on('pageerror', error => browserErrors.push(error.message));
       page.on('response', response => { if (response.status() >= 400 && !response.url().includes('favicon.ico')) browserErrors.push(`${response.status()} ${response.url()}`); });
-      await page.goto(base);
-      await page.getByRole('button', { name: campaign === 'overseas' ? /林越.*现代新卷/ : /沈辞.*原篇/ }).click();
+      await page.goto(campaign === 'original' ? new URL('?edition=archive-v6',base).href : base);
+      if (campaign === 'overseas') await page.getByRole('button', { name: /林越.*现代新卷/ }).click();
       await page.getByRole('button', { name: '阅读设置', exact: true }).click();
       const file = { format: 'heterotopia-save', version: 1, profile, state, slots: [] };
       await page.locator('input[type="file"]').setInputFiles({ name: 'ending-test.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(file)) });
