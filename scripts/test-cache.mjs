@@ -74,7 +74,7 @@ try {
   results.push({ check: 'the saved overseas title warms and renders offline without requesting the original title', passed: true });
   await context.close();
   page = await launch();
-  await page.goto(base);
+  await page.goto(new URL('?edition=archive-v6',base).href);
   await page.getByRole('heading', { name: '异托邦' }).waitFor();
   await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 45000 });
   const registrations = await page.evaluate(() => navigator.serviceWorker.getRegistrations().then(items => items.map(item => item.scope)));
@@ -105,7 +105,7 @@ try {
   }
   const mark = hits.length;
   const began = performance.now();
-  await page.goto(base);
+  await page.goto(new URL('?edition=archive-v6',base).href);
   await page.getByRole('heading', { name: '异托邦' }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   const fontsReadyMs = Math.round(performance.now() - began);
