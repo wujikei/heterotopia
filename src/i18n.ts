@@ -9,7 +9,7 @@ if (typeof document !== 'undefined') document.documentElement.lang = 'zh-CN';
 const packs = new Map<Language, LanguagePack>();
 const loading = new Map<Language, Promise<void>>();
 const listeners = new Set<() => void>();
-const loaders = import.meta.glob<{ default: Catalog }>('./data/locales/*/*.json');
+const loaders = import.meta.glob<{ default: Catalog }>('./data/locales/{de,ja}/*.json');
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 export const getLanguage = () => language;
 export const useLocale = () => useSyncExternalStore(subscribe, getLanguage, () => 'zh' as Language);
@@ -19,16 +19,14 @@ export function loadLanguage(next: Language): Promise<void> {
   if (next === 'zh' || packs.has(next)) return Promise.resolve();
   const existing = loading.get(next);
   if (existing) return existing;
-  const request = Promise.all(['ui', 'story'].map(async part => {
-    const load = loaders[`./data/locales/${next}/${part}.json`];
-    if (!load) throw new Error('Language pack unavailable');
-    return (await load()).default;
-  })).then(async ([ui, story]) => {
-    if (next === 'en') {
-      const [{ default: overseas }, { default: shenci }, { default: reviewed }, { default: releaseUi }, { default: opening }] = await Promise.all([import('./data/locales/en/overseas-auto.json'), import('./data/locales/en/shenci-auto.json'), import('./data/locales/en/overseas-reviewed.json'), import('./data/locales/en/two-volume-ui.json'), import('./data/locales/en/opening-auto.json')]);
-      packs.set(next, { ui: { ...overseas.ui, ...shenci.ui, ...opening.ui, ...ui, ...releaseUi }, story: { ...story, ...overseas.story, ...shenci.story, ...opening.story, ...reviewed } });
-    } else packs.set(next, { ui, story });
-  }).finally(() => loading.delete(next));
+  const pack = next === 'en'
+    ? import('./englishPack').then(module => module.englishPack)
+    : Promise.all(['ui', 'story'].map(async part => {
+        const load = loaders[`./data/locales/${next}/${part}.json`];
+        if (!load) throw new Error('Language pack unavailable');
+        return (await load()).default;
+      })).then(([ui, story]) => ({ ui, story }));
+  const request = pack.then(value => { packs.set(next, value); }).finally(() => loading.delete(next));
   loading.set(next, request);
   return request;
 }

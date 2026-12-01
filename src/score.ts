@@ -612,10 +612,6 @@ export function scoreFrame(sceneId: string, beat: Beat | null): ScoreFrame {
   const spoken = motherVoiceFor(beat);
   if (spoken) {
     frame.cue = motherVoiceEventId(beat.id);
-    frame.musicGain *= .48;
-    frame.musicFade = .20;
-    frame.ambience = frame.ambience.map(([id, level]) => [id, level * .62]);
-    frame.ambienceFade = .20;
     frame.events.push({ id: frame.cue, dialogue: true, effects: [{ file: spoken.file, gain: 1 }] });
   }
   return frame;

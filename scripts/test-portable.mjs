@@ -217,9 +217,11 @@ try {
   const page = await open();
   const modernPage = await open();
   await modernPage.getByRole('button', { name: /林越.*现代新卷/ }).click();
+  await modernPage.waitForFunction(() => document.querySelector('main')?.dataset.campaign === 'overseas');
   const modernSource = await modernPage.evaluate(async () => {
     const source = globalThis.__HETEROTOPIA_MODERN_SOURCE__;
-    return source?.startsWith('data:text/plain') ? await fetch(source).then(response => response.text()) : '';
+    if (!source?.startsWith('data:text/plain')) return `Embedded modern script missing: ${String(source).slice(0, 80)}`;
+    return await fetch(source).then(response => response.text());
   });
   assert.match(modernSource, /现代线|问字摊/);
   await modernPage.getByRole('button', { name: '去问', exact: true }).click();
@@ -316,7 +318,8 @@ try {
         try {
           const data = await (await fetch(assets[item.file])).arrayBuffer();
           const buffer = await context.decodeAudioData(data);
-          if (Math.abs(buffer.duration - item.seconds) > .1 || buffer.numberOfChannels !== 2) throw new Error('Duration or channels');
+          const channels = item.kind === 'voice' ? 1 : 2;
+          if (Math.abs(buffer.duration - item.seconds) > .1 || buffer.numberOfChannels !== channels) throw new Error('Duration or channels');
           const channel = buffer.getChannelData(0);
           let energy = 0;
           for (let i = 0; i < channel.length; i += 97) energy += channel[i] * channel[i];

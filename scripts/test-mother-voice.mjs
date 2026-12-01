@@ -30,7 +30,7 @@ try{
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.getByRole('button',{name:/^续梦/}).click();
   await page.getByTestId('dialogue-text').waitFor();assert.equal(await page.getByTestId('dialogue-text').getAttribute('data-beat-id'),id);
   assert.deepEqual(await page.evaluate(()=>voiceFetches),[],`restoring did not auto-speak ${id}`);
-  await page.getByRole('button',{name:'重听母亲这句'}).click();
+  await page.getByRole('button',{name:/重听母亲这句/}).click();
   await page.waitForFunction(file=>voiceFetches.includes(file),voice.file);
   await page.waitForFunction(id=>document.querySelector('main')?.getAttribute('data-mother-speaking')===`dialogue:${id}`,id);
   // A different page must retire the clip, even for the 31-second recording.

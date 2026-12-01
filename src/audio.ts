@@ -1,5 +1,5 @@
 import { audioAsset, scoreFrame, trackById, UI_EFFECTS } from './score';
-import type { AmbienceId, Effect, MusicId, ScoreFrame, UiSoundKind } from './score';
+import type { AmbienceId, Effect, MusicId, ScoreFrame, SoundEvent, UiSoundKind } from './score';
 import type { Settings } from './types';
 
 type Bus = 'music' | 'ambience' | 'sfx';
@@ -10,9 +10,11 @@ interface Voice {
 }
 export interface AudioState {
   unlocked: boolean; needsGesture: boolean; available: boolean; track: MusicId | null; sceneTrack: MusicId | null; preview: MusicId | null;
-  previewPaused: boolean; playing: boolean; loading: boolean; loadingTrack: MusicId | null; error: string | null; dialogue?: string;
+  previewPaused: boolean; playing: boolean; loading: boolean; loadingTrack: MusicId | null; error: string | null;
+  dialogue?: string; dialoguePending?: string;
 }
 interface DirectOptions { suppressEffects?: boolean; discontinuous?: boolean; blocked?: boolean; dimmed?: boolean; skipping?: boolean }
+type DialogueRequest = { id: string; timeout: number; voice?: Voice };
 
 // Site-owned files, or embedded data URLs in the offline edition. Inference
 // services are never contacted while the game is running.
@@ -39,6 +41,7 @@ export class Soundscape {
   private pendingEvents = new Set<string>();
   private eventStarts = new Map<string, number>();
   private cueGeneration = 0;
+  private dialogueRequest?: DialogueRequest;
   private previewId: MusicId | null = null;
   private previewPaused = false;
   private previewOffset = 0;
@@ -71,6 +74,7 @@ export class Soundscape {
   }
 
   private contextChanged = (): void => {
+    if (this.context?.state !== 'running') this.stopDialogue();
     this.publishPlayback();
     if (this.context?.state === 'running' && !document.hidden) this.sync();
   };
@@ -133,7 +137,7 @@ export class Soundscape {
     if (settings.muted) {
       this.cancelEvents();
       this.frame.events.forEach(event => this.seen.add(event.id));
-    }
+    } else if (!settings.sfxVolume || settings.voiceEnabled === false) this.stopDialogue();
     if (this.activated && (!settings.muted || wasMuted !== settings.muted)) this.sync();
     this.publishPlayback();
   }
@@ -171,6 +175,10 @@ export class Soundscape {
     for (const event of this.frame.events) {
       if (!event.id || this.seen.has(event.id) || this.pendingEvents.has(event.id)) continue;
       if (!event.effects.length) { this.seen.add(event.id); continue; }
+      if (event.dialogue) {
+        this.playDialogue(event);
+        continue;
+      }
       this.pendingEvents.add(event.id);
       const generation = this.cueGeneration, origin = this.clock() + .06;
       let started = false;
@@ -178,7 +186,6 @@ export class Soundscape {
         const guard = () => generation === this.cueGeneration && !this.options.blocked && !this.options.skipping && !this.previewId && !this.settings?.muted && !document.hidden;
         const voice = await this.effect(effect, origin, guard, event.id);
         if (voice) {
-          if (event.dialogue) this.publish({ dialogue: event.id });
           started = true; this.seen.add(event.id);
           this.eventStarts.set(event.id, Math.min(this.eventStarts.get(event.id) ?? Infinity, voice.startedAt));
         }
@@ -192,6 +199,11 @@ export class Soundscape {
   }
 
   private musicChoice(): MusicId | null { return this.previewId ? this.previewPaused ? null : this.previewId : this.frame.music; }
+
+  private musicGain(): number {
+    if (this.previewId) return 1;
+    return this.frame.musicGain * (this.options.dimmed ? .68 : 1) * (this.state.dialogue ? .48 : 1);
+  }
 
   private releaseMusic(desired: MusicId | null, seconds: number): void {
     if (this.musicTarget !== desired) {
@@ -209,12 +221,12 @@ export class Soundscape {
 
   private syncMusic(): void {
     const desired = this.musicChoice();
-    const gain = this.previewId ? 1 : this.frame.musicGain * (this.options.dimmed ? .68 : 1);
+    const gain = this.musicGain();
     const transition = this.previewId ? .7 : this.frame.transition;
     if (this.musicVoice?.key === desired) {
       if (this.musicTarget !== desired) ++this.musicRequest;
       this.musicTarget = desired;
-      const fade = this.previewId ? Math.max(1, transition) : this.frame.musicFade ?? Math.max(1, transition);
+      const fade = this.previewId ? Math.max(1, transition) : this.frame.musicFade ?? (this.frame.events.some(event => event.dialogue) ? .20 : Math.max(1, transition));
       if (this.musicVoice.level !== gain) this.fade(this.musicVoice, gain, fade);
       this.publish({ loading: false, loadingTrack: null, track: desired, error: null });
       this.publishPlayback();
@@ -243,7 +255,7 @@ export class Soundscape {
         if (token !== this.musicRequest) { this.cleanup(voice); return; }
         const previous = this.musicVoice;
         this.musicVoice = voice;
-        this.fade(voice, this.previewId ? 1 : this.frame.musicGain * (this.options.dimmed ? .68 : 1), transition < .3 ? 2.8 : Math.max(1.2, transition));
+        this.fade(voice, this.musicGain(), transition < .3 ? 2.8 : Math.max(1.2, transition));
         if (previous) this.retire(previous, transition);
         for (const old of this.active) if (old.bus === 'music' && old !== voice && old !== previous) this.retire(old, .12, true);
         this.publish({ loading: false, loadingTrack: null, track: desired, available: true, error: null });
@@ -259,7 +271,8 @@ export class Soundscape {
 
   private syncAmbience(): void {
     const wanted = this.previewId ? [] : this.frame.ambience;
-    const fade = this.previewId ? undefined : this.frame.ambienceFade;
+    const fade = this.previewId ? undefined : this.frame.ambienceFade ?? (this.frame.events.some(event => event.dialogue) ? .20 : undefined);
+    const mix = (this.options.dimmed ? .65 : 1) * (this.state.dialogue ? .62 : 1);
     this.ambienceTargets = new Map(wanted);
     for (const [id, voice] of this.ambience) {
       if (this.ambienceTargets.has(id)) continue;
@@ -267,7 +280,7 @@ export class Soundscape {
     }
     for (const id of this.ambienceRequests.keys()) if (!this.ambienceTargets.has(id)) this.ambienceRequests.delete(id);
     for (const [id, level] of wanted) {
-      const gain = level * (this.options.dimmed ? .65 : 1);
+      const gain = level * mix;
       const existing = this.ambience.get(id);
       if (existing) { if (existing.level !== gain) this.fade(existing, gain, fade ?? 2.8); continue; }
       if (this.ambienceRequests.has(id) || this.settings?.muted) continue;
@@ -278,7 +291,8 @@ export class Soundscape {
         if (!voice) { if (this.ambienceRequests.get(id) === token) this.ambienceRequests.delete(id); return; }
         this.ambienceRequests.delete(id);
         this.ambience.set(id, voice);
-        this.fade(voice, (this.ambienceTargets.get(id) ?? 0) * (this.options.dimmed ? .65 : 1), this.frame.ambienceFade ?? 3.2);
+        const liveMix = (this.options.dimmed ? .65 : 1) * (this.state.dialogue ? .62 : 1);
+        this.fade(voice, (this.ambienceTargets.get(id) ?? 0) * liveMix, this.frame.ambienceFade ?? 3.2);
         this.trimCache();
       }).catch(() => { if (this.ambienceRequests.get(id) === token) this.ambienceRequests.delete(id); });
     }
@@ -436,7 +450,7 @@ export class Soundscape {
     if (!this.active.has(voice)) return;
     this.active.delete(voice);
     voice.stopped = true;
-    if (voice.event && this.state.dialogue === voice.event) this.publish({ dialogue: undefined });
+    if (this.dialogueRequest?.voice === voice) this.finishDialogue();
     if (this.musicVoice === voice) { this.musicVoice = undefined; this.musicTarget = undefined; this.publish({ track: null }); }
     if (voice.source) { voice.source.onended = null; try { voice.source.stop(); } catch { /* Already ended. */ } }
     clearTimeout(voice.timer); clearTimeout(voice.startTimer); clearInterval(voice.fadeTimer);
@@ -458,7 +472,6 @@ export class Soundscape {
   private async effect(effect: Effect, origin: number, guard: () => boolean, event?: string): Promise<Voice | undefined> {
     try {
       const file = effect.file ?? `sfx-${effect.id}.mp3`;
-      if (effect.file && !this.settings?.sfxVolume) return;
       const voice = await this.makeVoice(file, 'sfx', effect.id ?? file, false, 0, guard, origin + (effect.at ?? 0), undefined, effect.pan ?? 0);
       if (!voice) return;
       voice.event = event;
@@ -471,18 +484,66 @@ export class Soundscape {
 
   private cancelEvents(): void {
     ++this.cueGeneration; this.pendingEvents.clear();
-    this.publish({ dialogue: undefined });
+    this.stopDialogue();
     const now = this.clock();
     for (const [id, start] of this.eventStarts) if (start > now) { this.seen.delete(id); this.eventStarts.delete(id); }
     for (const voice of this.active) if (voice.event && !voice.stopped) this.retire(voice, .045);
   }
 
-  /** Explicit replay, including after restoring a save. Never replay other cues. */
-  replayDialogue(id: string): void {
-    if (this.options.blocked || this.options.skipping || this.settings?.muted || this.previewId || document.hidden) return;
-    if (!this.frame.events.some(event => event.id === id && event.dialogue)) return;
-    this.cancelEvents(); this.seen.delete(id);
-    this.sync();
+  private playDialogue(event: SoundEvent, fromGesture = false): void {
+    this.seen.add(event.id);
+    if (!this.settings?.sfxVolume || this.settings.voiceEnabled === false) return;
+    this.stopDialogue();
+    const request: DialogueRequest = { id: event.id, timeout: 0 };
+    this.dialogueRequest = request;
+    this.publish({ dialoguePending: event.id });
+    request.timeout = window.setTimeout(() => {
+      if (this.dialogueRequest === request) this.finishDialogue();
+    }, 5000);
+    const current = () => this.dialogueRequest === request && !document.hidden;
+    void this.effect(event.effects[0], this.clock() + (fromGesture ? 0 : .06), current, event.id).then(voice => {
+      if (!current()) {
+        if (voice) this.retire(voice, .045);
+        return;
+      }
+      if (!voice) { this.finishDialogue(); return; }
+      request.voice = voice;
+      const started = () => {
+        if (!current()) return;
+        clearTimeout(request.timeout);
+        this.publish({ dialogue: request.id, dialoguePending: undefined });
+        this.syncMusic(); this.syncAmbience();
+      };
+      if (voice.media && !voice.mediaPlaying) voice.media.addEventListener('playing', started, { once: true });
+      else started();
+    });
+  }
+
+  private stopDialogue(): void {
+    const request = this.dialogueRequest;
+    if (!request) return;
+    this.dialogueRequest = undefined;
+    clearTimeout(request.timeout);
+    this.publish({ dialogue: undefined, dialoguePending: undefined });
+    if (request.voice && !request.voice.stopped) this.retire(request.voice, .045);
+  }
+
+  private finishDialogue(): void {
+    this.stopDialogue();
+    this.syncMusic(); this.syncAmbience();
+  }
+
+  /** Explicit replay, including after restoring a save. */
+  replayDialogue(id: string, settings: Settings): void {
+    const replay = () => {
+      if (this.options.blocked || this.options.skipping || this.settings?.muted || this.previewId || document.hidden) return;
+      if (this.context ? this.context.state !== 'running' : !this.mediaSupported) return;
+      const event = this.frame.events.find(item => item.id === id && item.dialogue);
+      if (event) this.playDialogue(event, true);
+    };
+    const ready = this.unlock(settings);
+    if (this.context && this.context.state !== 'running') void ready.then(replay);
+    else replay();
   }
 
   /** Warm a timed UI accent while its control is visible, before the gesture. */
@@ -558,6 +619,7 @@ export class Soundscape {
   };
 
   dispose(): void {
+    this.stopDialogue();
     ++this.musicRequest; ++this.cueGeneration; ++this.uiRequest; this.ambienceRequests.clear();
     document.removeEventListener('visibilitychange', this.visibility);
     for (const voice of this.active) this.cleanup(voice);

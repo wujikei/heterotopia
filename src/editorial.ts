@@ -9,6 +9,7 @@ const OMITTED_PAGES = new Set([
   'modern-r-F-6:3:0', 'modern-r-O-10:18:0',
   'modern-k-B-15:12:0', 'modern-k-D-13:16:0', 'modern-k-F-3:11:0',
   'modern-k-G-4:6:0', 'modern-k-Z-6:6:0',
+  'modern-o-0-8:19:0',
   'shenci-d-1-11:0:0', 'shenci-r-A-4:17:1', 'shenci-k-B-15:12:0', 'shenci-k-D-13:16:0', 'shenci-k-F-3:11:0',
 ]);
 
@@ -75,11 +76,18 @@ const PAGE_EDITS: Readonly<Partial<Record<string, readonly (readonly [string, st
 };
 
 const SHENCI_PAGE_EDITS: typeof PAGE_EDITS = {
+  'shenci-d-0-2:30:0': [['热得他换了只手', '热得你换了只手']],
   'shenci-d-0-4:4:0': [[
     '（不同老师上课，统一模糊朦胧虚化处理，第一视角你被点起来，音效模糊好像说了什么，周围传来笑声，你低着头（镜头能看见桌子逐渐靠近）缓缓坐下）',
     '老师又点到了你。你站起来，耳边的话听不分明。周围响起笑声，你低着头，慢慢坐下。',
   ]],
+  'shenci-d-1-5:101:0': [['你不是本地口音', '他不是本地口音'], ['你唱的是古事', '他唱的是古事'], ['你唱到"九年"', '他唱到"九年"']],
+  'shenci-d-1-12z:94:0': [['你朝你走近了几步', '你朝那个人走近了几步']],
+  'shenci-d-1-12z:96:0': [['久到你以为你没听见', '久到你以为他没听见']],
+  'shenci-d-1-12z:151:0': [['你上前一步，一把攥住你的手', '屈衡上前一步，一把攥住你的手']],
   'shenci-r-E2-5:13:0': [['你藏了这只手十二年', '屈衡藏了这只手十二年']],
+  'shenci-k-E-5:2:0': [['你不看别人。只看你和雩。', '他不看别人。只看你和雩。']],
+  'shenci-k-E-5:5:0': [['你说，这上头，重过你们想的一切。', '老者说，这上头，重过你们想的一切。']],
   'shenci-k-Z-7:1:0': PAGE_EDITS['modern-k-Z-6:8:0'],
   'shenci-k-Z-7:7:0': PAGE_EDITS['modern-k-Z-6:14:0'],
 };

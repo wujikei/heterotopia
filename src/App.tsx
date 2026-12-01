@@ -104,7 +104,17 @@ function IconButton({ label, children, onClick, className = '', active = false, 
 
 export default function App() {
   const [campaign, setCampaign] = useState(loadCampaign);
-  return <CampaignApp key={campaign} campaign={campaign} onCampaign={next => { store('campaign', next); setCampaign(next); }} />;
+  const selectCampaign = (next: Campaign) => {
+    store('campaign', next);
+    if (campaign === 'original') {
+      const url = new URL(location.href);
+      url.searchParams.delete('edition');
+      if (url.protocol === 'file:') { location.replace(url.href); return; }
+      history.replaceState(history.state, '', url.href);
+    }
+    setCampaign(next);
+  };
+  return <CampaignApp key={campaign} campaign={campaign} onCampaign={selectCampaign} />;
 }
 
 function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign: (campaign: Campaign) => void }) {
@@ -150,6 +160,8 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const previousScene = useRef('');
   const audioJump = useRef(false);
   const readingRef = useRef<HTMLDivElement>(null);
+  const dialogueScroll = useRef<HTMLDivElement>(null);
+  const [scrollingText, setScrollingText] = useState(false);
   const modalOpener = useRef<HTMLElement | null>(null);
   const nextAllowedAt = useRef(0);
   const entryPointerGuardAt = useRef(0);
@@ -227,6 +239,8 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const motherVoice = motherVoiceFor(beat);
   const motherEvent = motherVoice && beat ? motherVoiceEventId(beat.id) : undefined;
   const motherSpeaking = !!motherEvent && audioState.dialogue === motherEvent;
+  const voicePending = !!motherEvent && audioState.dialoguePending === motherEvent;
+  const voiceBusy = motherSpeaking || voicePending;
   const text = beat?.kind === 'text' ? localizePage(beat.id, beat.text) : '';
   const typing = useTypewriter(screen === 'play' ? `${beat?.id}:${language}` : undefined, screen === 'play' ? text : '', isSkipping ? 0 : settings.textSpeed, !!intro);
   const background = screen === 'home' ? campaign === 'overseas' ? 'modern-sunset' : 'hero' : beat?.background ?? 'hero';
@@ -235,6 +249,18 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const viewPhoto = beat?.kind === 'text' && cg?.file === MODERN_PHOTO_ART && photoVisible && !intro;
   const blackout = beat !== null && (beat.blackout === true || MODERN_BLACKOUTS.has(beat.id));
   const relic = screen === 'play' && beat?.kind === 'text' ? relicForBeat(beat.id) : undefined;
+
+  useLayoutEffect(() => {
+    const region = dialogueScroll.current;
+    const copy = region?.firstElementChild;
+    if (!region || !copy) return;
+    region.scrollTop = 0;
+    const measure = () => setScrollingText(region.scrollHeight > region.clientHeight + 1);
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(region); resize.observe(copy);
+    return () => resize.disconnect();
+  }, [screen, beat?.id, text]);
 
   useLayoutEffect(() => setArtQuality(settings.lightweight), [settings.lightweight]);
 
@@ -393,11 +419,11 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     if ((!auto && !isSkipping) || modal || intro || hidden || loadingReading || !pageVisible || screen !== 'play' || !beat || beat.kind !== 'text') return;
     if (isSkipping && !skipPool.current.has(beat.id)) { stopSkipping(); notify('已到达未读的故事。'); return; }
     if (!typing.done && !isSkipping) return;
-    if (!isSkipping && motherSpeaking) return;
+    if (!isSkipping && voiceBusy) return;
     const delay = isSkipping ? 90 : autoDelayFor(text, settings.autoDelay, beat.id, language);
     const timer = setTimeout(advanceReading, delay);
     return () => clearTimeout(timer);
-  }, [auto, isSkipping, modal, intro, hidden, loadingReading, pageVisible, screen, beat, typing.done, settings.autoDelay, text, language, notify, stopSkipping, advanceReading, motherSpeaking]);
+  }, [auto, isSkipping, modal, intro, hidden, loadingReading, pageVisible, screen, beat, typing.done, settings.autoDelay, text, language, notify, stopSkipping, advanceReading, voiceBusy]);
 
   useEffect(() => {
     if (screen === 'play' && beat?.kind === 'choice' && !modal && !intro) sound.prepareUi('stamp');
@@ -641,6 +667,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
       if (key === 'escape') { event.preventDefault(); if (state.hidden) setHidden(false); else state.openModal('menu'); return; }
       if (key === 'f') { event.preventDefault(); void state.toggleFullscreen(); return; }
       if (state.screen !== 'play') return;
+      if (event.target instanceof Element && event.target.closest('.dialogue-scroll[tabindex]') && ['arrowup', 'arrowdown', 'pageup', 'pagedown', 'home', 'end'].includes(key)) return;
       if (event.target instanceof HTMLButtonElement && !event.target.classList.contains('dialogue-advance') && [' ', 'enter'].includes(key)) return;
       if ([' ', 'enter', 'arrowright'].includes(key)) { event.preventDefault(); state.next(null); return; }
       if (state.intro) return;
@@ -698,22 +725,21 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     : '';
   const toastNotice = toast && <div className={`toast ${modal ? 'toast--inline' : ''}`} key={toastKey} role="status"><span className="toast-seal" aria-hidden="true"><Check size={13} strokeWidth={2} /></span><span>{t(toast, ...toastParameters.current)}</span><button onClick={() => setToast('')} aria-label={t("关闭提示")}><X size={13} /></button></div>;
 
-  return <main data-mother-speaking={motherSpeaking ? motherEvent : undefined} data-playing-track={audioState.playing ? audioState.track ?? undefined : undefined} className={`app app--${screen} ${modal ? 'app--modal' : ''} ${hidden ? 'app--hidden' : ''} ${intro ? 'app--intro' : ''} ${beat?.kind === 'choice' && screen === 'play' ? 'app--choice' : ''}`}>
+  return <main data-campaign={campaign} data-reading-cg={screen === 'play' ? cg?.file : undefined} data-mother-speaking={motherSpeaking ? motherEvent : undefined} data-voice-pending={voicePending ? motherEvent : undefined} data-playing-track={audioState.playing ? audioState.track ?? undefined : undefined} className={`app app--${screen} ${modal ? 'app--modal' : ''} ${hidden ? 'app--hidden' : ''} ${intro ? 'app--intro' : ''} ${beat?.kind === 'choice' && screen === 'play' ? 'app--choice' : ''}`}>
     <SceneArt name={background} cg={cg?.file} motion={!settings.reducedMotion && !cg} readingId={screen === 'play' ? beat?.id ?? null : null} blackout={blackout} tone={tone} onPhotoVisible={setPhotoVisible} />
     <Atmosphere scene={background} reduced={settings.reducedMotion || blackout} />
 
     {tr(screen === 'home' ? <div className="home-screen" inert={!!modal} onPointerDownCapture={event => { if (confirmRestart && event.target instanceof Element && !event.target.closest('.start-button')) setConfirmRestart(false); }}>
-      <header className="home-header"><button className="brand" onClick={() => openModal('about')} aria-label={t("关于异托邦")}><BoatMark /><span>{t("异托邦")}<small>HETEROTOPIA</small></span></button><div className="home-header-note"><span className="tiny-line" />{campaign === 'overseas' ? '汉字、远行与另一条来处' : t("一场未尽的楚地远行")}<span className="tiny-line" /></div><div className="header-tools"><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.needsGesture ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton><IconButton label={tr(fullscreen ? '退出全屏' : '全屏')} onClick={() => void toggleFullscreen()}><InkFrame size={19} /></IconButton><IconButton label={t("阅读设置")} onClick={() => openModal('settings')}><InkWind size={20} /></IconButton></div></header>
+      <header className="home-header"><button className="brand" onClick={() => openModal('about')} aria-label={t("关于异托邦")}><BoatMark /><span>{t("异托邦")}<small>HETEROTOPIA</small></span></button><div className="home-header-note"><span className="tiny-line" />{t(campaign === 'overseas' ? '汉字、远行与另一条来处' : '一场未尽的楚地远行')}<span className="tiny-line" /></div><div className="header-tools"><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.needsGesture ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton><IconButton label={tr(fullscreen ? '退出全屏' : '全屏')} onClick={() => void toggleFullscreen()}><InkFrame size={19} /></IconButton><IconButton label={t("阅读设置")} onClick={() => openModal('settings')}><InkWind size={20} /></IconButton></div></header>
       <div className="home-body">
-        <div className="home-eyebrow"><span className="vermillion-seal">{campaign === 'overseas' ? '何' : homeSeal}</span><span>{campaign === 'overseas' ? '海外现代篇 · 叙事视觉小说' : t("东方奇幻 · 叙事视觉小说")}</span></div>
+        <div className="home-eyebrow"><span className="vermillion-seal">{campaign === 'overseas' ? '何' : homeSeal}</span><span>{t(campaign === 'overseas' ? '海外现代篇 · 叙事视觉小说' : '东方奇幻 · 叙事视觉小说')}</span></div>
         <h1 className="home-title">{t("异托邦")}<span className="title-dust">·</span></h1>
         <div className="home-english"><span />H E T E R O T O P I A<span /></div>
-        <div className="home-verse"><span>{campaign === 'overseas' ? '问字，不问命。' : t("魂兮归来。")}</span><p>{campaign === 'overseas' ? '念对了，它会带你去问的人面前。' : t("看路，也看看走路的人。")}</p></div>
-        <nav className="campaign-selector" aria-label="选择故事卷">
-          <button aria-pressed={campaign === 'shenci'} disabled={loadingReading || !!languagePending} onClick={() => onCampaign('shenci')}>{t('沈辞 · 新版')}</button>
-          <button aria-pressed={campaign === 'overseas'} disabled={loadingReading || !!languagePending} onClick={() => onCampaign('overseas')}>{t('林越 · 现代新卷')}</button>
+        <div className="home-verse"><span>{t(campaign === 'overseas' ? '问字，不问命。' : '魂兮归来。')}</span><p>{t(campaign === 'overseas' ? '念对了，它会带你去问的人面前。' : '看路，也看看走路的人。')}</p></div>
+        <nav className="campaign-selector" aria-label={t('选择故事卷')}>
+          {(['shenci', 'overseas'] as const).map(volume => <button key={volume} aria-pressed={campaign === volume} disabled={loadingReading || !!languagePending} onClick={() => onCampaign(volume)}>{t(volume === 'shenci' ? '沈辞 · 新版' : '林越 · 现代新卷')}</button>)}
         </nav>
-        <p className="campaign-note">{t('各卷独立存档。')}{language === 'en' && <span>{t('英文正文为校订中的初译，未覆盖处保留中文。')}</span>}</p>
+        <p className="campaign-note">{t(campaign === 'original' ? 'V6 归档阅读' : '各卷独立存档。')}</p>
         <nav className={`home-main-menu ${game ? 'home-main-menu--resume' : ''}`} aria-label={t("启程菜单")}>
           <button className={`start-button ${game ? 'cta-secondary' : 'cta-primary'} ${confirmRestart ? 'is-confirming' : ''}`} disabled={loadingReading || !!languagePending} aria-live="polite" onBlur={() => setConfirmRestart(false)} onClick={() => { if (game && !confirmRestart) { setConfirmRestart(true); return; } setConfirmRestart(false); requestStart(); }}><span className="cta-glow" aria-hidden="true" /><strong>{tr(confirmRestart ? (campaign === 'overseas' ? '再点一次，重走这一程' : '再点一次，重新启程') : game ? (campaign === 'overseas' ? '重走这一程' : '重新启程') : (campaign === 'overseas' ? '去问' : '启程'))}</strong>{tr(confirmRestart && <small>{t("将覆盖此刻自动留存")}</small>)}<BoatMark className="cta-boat" /></button>
           <button className={`continue-button ${game ? 'cta-primary' : 'cta-secondary'}`} disabled={!game || loadingReading || !!languagePending} onClick={event => { entryPointerPos.current = event.detail > 0 ? { x: event.clientX, y: event.clientY } : null; void resume(); }}><span className="cta-glow" aria-hidden="true" /><strong>{t("续梦")}</strong><small>{tr(game ? t("{0} · {1}", presentChapterTitle(scene), t(presentSceneTitle(scene))) : '此刻尚无未尽的梦')}</small></button>
@@ -722,14 +748,13 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
         {tr(readingError && <p className="reading-load" role="alert"><button onClick={() => location.reload()}>{t("刷新重试")}</button></p>)}
         <div className="home-library">{tr(LIBRARY.map(item => <button key={item.name} onClick={() => openModal(item.name)}><item.icon size={18} /><span>{tr(item.text)}</span></button>))}</div>
       </div>
-      <div className="home-side-poem" aria-hidden="true"><span>{campaign === 'overseas' ? '曰遂古之初' : t("一条河，两片夜。")}</span><i /><span>{campaign === 'overseas' ? '谁传道之' : t("循着水声，回家。")}</span></div>
-      <footer className="home-footer"><button className="headphone-note" onClick={() => openModal('music')} aria-label={t("听水集")}><InkDrop size={16} /><span>{t("听水集 · 原声重听")}{tr(audioState.needsGesture && audioState.available && !settings.muted && <small className="sound-unlock-hint">{t("点击开启声音")}</small>)}</span></button><span className="home-edition">{campaign === 'overseas' ? '现代出发 · 两次归来 · 山顶落日' : campaign === 'shenci' ? '天问七夜 · 两次返场' : t('八十一场故事')}{' '}<i />{' '}{campaign === 'overseas' ? '林越 · 海外现代篇' : campaign === 'shenci' ? '沈辞 · 完整剧情新版' : t('V6 完整版')}</span><button className="about-link" onClick={() => openModal('about')}>{t("关于此梦")}{' '}<CircleHelp size={13} strokeWidth={1.3} /></button></footer>
+      <div className="home-side-poem" aria-hidden="true"><span>{t(campaign === 'overseas' ? '曰遂古之初' : '一条河，两片夜。')}</span><i /><span>{t(campaign === 'overseas' ? '谁传道之' : '循着水声，回家。')}</span></div>
+      <footer className="home-footer"><button className="headphone-note" onClick={() => openModal('music')} aria-label={t("听水集")}><InkDrop size={16} /><span>{t("听水集 · 原声重听")}{tr(audioState.needsGesture && audioState.available && !settings.muted && <small className="sound-unlock-hint">{t("点击开启声音")}</small>)}</span></button><span className="home-edition">{t(campaign === 'overseas' ? '现代出发 · 两次归来 · 山顶落日' : campaign === 'shenci' ? '天问七夜 · 两次返场' : '八十一场故事')}{' '}<i />{' '}{t(campaign === 'overseas' ? '林越 · 海外现代篇' : campaign === 'shenci' ? '沈辞 · 完整剧情新版' : 'V6 完整版')}</span><button className="about-link" onClick={() => openModal('about')}>{t("关于此梦")}{' '}<CircleHelp size={13} strokeWidth={1.3} /></button></footer>
       <div className="home-coordinate" aria-hidden="true"><span>{campaign === 'overseas' ? '何' : '19:37'}</span><i />{campaign === 'overseas' ? 'THE QUESTION THAT TAKES YOU HOME' : 'THE MOMENT BEFORE THE WATER'}</div>
     </div> : game && beat ? <div className="game-screen" ref={readingRef} tabIndex={-1} inert={!!modal} onClickCapture={event => {
       if (event.detail > 0 && event.target instanceof Element && event.target.closest('button') && !event.target.closest('.dialogue-advance')) readingRef.current?.focus({ preventScroll: true });
     }} onWheel={event => {
-      const dialogue = event.target instanceof Element ? event.target.closest('.dialogue') : null;
-      if ((language === 'en' || language === 'de') && dialogue && dialogue.scrollHeight > dialogue.clientHeight + 2) return;
+      if (scrollingText && event.target instanceof Element && event.target.closest('.dialogue-scroll')) return;
       if (event.deltaY < -8 && !modal && !intro && !hidden && beat.kind === 'text') openModal('history');
     }}>
       {tr(beat.kind !== 'ending' && <header className="game-header" inert={hidden || !!intro}><button className="game-location" onClick={() => openModal('chapters')} aria-label={t("查看行迹")}><span className="location-copy"><span className="location-chapter">{tr(presentChapterTitle(scene))}</span><span className="location-name" title={section?.title ?? locationName}>{tr(section?.title ?? locationName)}</span></span><ChevronDown size={13} strokeWidth={1.2} /></button><div className="header-tools"><button className="memory-button" onClick={() => openModal('journal')} aria-label={t("打开旅人手记")}>{campaign === 'overseas' ? <span className="modern-seal-mark">何</span> : <BoneMark royal={hasRoyal(profile)} kunlun={hasKunlun(profile)} small />}</button><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.needsGesture ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton>{tr(audioState.needsGesture && !settings.muted && <span className="sound-unlock-hint">{t("点击开启声音")}</span>)}<IconButton label={t("打开菜单")} onClick={() => openModal('menu')}><InkMenu size={21} /></IconButton></div></header>)}
@@ -746,10 +771,12 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
           <div className="dialogue-mist" aria-hidden="true" />
           <div className="dialogue-body">
             {tr(relic && !hidden && !intro && <button className="relic-cue" data-relic={relic.id} onClick={() => { openModal('journal', { keepAuto: true }); setJournalRelic(relic.id); }} aria-label={tr(t("细看{0}", relic.title))}><InkBrush size={15} /><span>{t("物笺 ·")}{' '}{tr(relic.title)}</span><ArrowRight size={13} /></button>)}
-            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro} aria-label={language === 'en' ? 'Replay mother’s line' : '重听母亲这句'} onClick={async () => { await sound.unlock(currentSettings.current); sound.replayDialogue(motherEvent); }}>{language === 'en' ? 'Replay voice' : '重听'}</button>}</div>)}
-            <button className="dialogue-advance" onClick={event => next(event.detail > 0 ? { x: event.clientX, y: event.clientY } : { x: -9999, y: -9999 })} aria-label={tr(typing.done ? '继续' : '立即显示全文')}><p className="dialogue-text" data-testid="dialogue-text" data-beat-id={beat.id} aria-label={text}><span aria-hidden="true">{text.slice(0, typing.count)}</span><span aria-hidden="true" className="unrevealed">{text.slice(typing.count)}</span><span className={`advance-indicator ${typing.done ? 'is-ready' : ''}`} aria-hidden="true" /></p></button>
+            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && settings.voiceEnabled !== false && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro || voicePending} aria-label={t('重听母亲这句')} aria-busy={voicePending || undefined} onClick={() => sound.replayDialogue(motherEvent, currentSettings.current)}>{t(voicePending ? '正在载入配音…' : '重听配音')}</button>}</div>)}
+            <div ref={dialogueScroll} className="dialogue-scroll" tabIndex={scrollingText ? 0 : undefined} role={scrollingText ? 'region' : undefined} aria-label={scrollingText ? t('滚动阅读本页') : undefined}>
+              <button className="dialogue-advance" onClick={event => next(event.detail > 0 ? { x: event.clientX, y: event.clientY } : { x: -9999, y: -9999 })} aria-label={tr(typing.done ? '继续' : '立即显示全文')}><p className="dialogue-text" data-testid="dialogue-text" data-beat-id={beat.id} aria-label={text}><span aria-hidden="true">{text.slice(0, typing.count)}</span><span aria-hidden="true" className="unrevealed">{text.slice(typing.count)}</span><span className={`advance-indicator ${typing.done ? 'is-ready' : ''}`} aria-hidden="true" /></p></button>
+            </div>
             <footer className="dialogue-footer">
-              <div className="scene-bookmark" title={t("进度已自动保存")}><span className="autosaved-dot" /><span>{t("已留存")}</span><span className="dialogue-page" title={section ? `本节 · ${section.title}` : undefined}>{tr(sectionPage)}<i> / {tr(sectionBeats.length)}</i></span></div>
+              <div className="scene-bookmark" title={t("进度已自动保存")}><span className="autosaved-dot" /><span>{t("已留存")}</span><span className="dialogue-page" title={section ? t('本节 · {0}', section.title) : undefined}>{tr(sectionPage)}<i> / {tr(sectionBeats.length)}</i></span></div>
               <nav className={`reading-controls ${toolsOpen ? 'is-open' : ''}`} aria-label={t("阅读控制")}>
                 <button onClick={() => openModal('history')} title={t("回看 · ← / PageUp")}><InkBacklog /><span>{t("回看")}</span></button>
                 <button className={auto ? 'selected' : ''} onClick={toggleAuto} aria-pressed={auto} title={t("自动阅读 · A")}><InkLamp lit={auto} /><span>{t("自动")}</span></button>
@@ -764,7 +791,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
               </nav>
             </footer>
           </div>
-          {tr(auto && typing.done && !modal && !intro && !hidden && pageVisible && !settings.reducedMotion && !motherSpeaking && <span className="auto-reading-countdown" key={`${beat.id}:${settings.autoDelay}`} aria-hidden="true" style={{ animationDuration: `${autoDelayFor(text, settings.autoDelay, beat.id, language)}ms` }} />)}
+          {tr(auto && typing.done && !modal && !intro && !hidden && pageVisible && !settings.reducedMotion && !voiceBusy && <span className="auto-reading-countdown" key={`${beat.id}:${settings.autoDelay}`} aria-hidden="true" style={{ animationDuration: `${autoDelayFor(text, settings.autoDelay, beat.id, language)}ms` }} />)}
         </section>
         {tr(hidden && !viewPhoto && <div className="hidden-hint">{t("点击画面，或按 H，继续听故事。")}</div>)}
       </>)}
@@ -797,7 +824,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
       {tr(modal === 'characters' && <CharactersView profile={profile} tone={tone} />)}
       {tr(modal === 'gallery' && <GalleryView profile={profile} tone={tone} />)}
       {tr(modal === 'journal' && <JournalView state={game} profile={profile} initialRelic={journalRelic} />)}
-      {tr(modal === 'settings' && <SettingsView languagePending={languagePending} languageError={languageError} settings={settings} onChange={changeSettings} onMusic={() => openModal('music')} onExport={() => { exportSave(profile, game, slots); notify('旅途存档已导出。'); }} onImport={file => void importFile(file)} onReset={() => { changeSettings({ ...DEFAULT_SETTINGS, language: settings.language }); notify('阅读设置已恢复。'); }} />)}
+      {tr(modal === 'settings' && <SettingsView campaign={campaign} languagePending={languagePending} languageError={languageError} settings={settings} onChange={changeSettings} onMusic={() => openModal('music')} onExport={() => { exportSave(profile, game, slots); notify('旅途存档已导出。'); }} onImport={file => void importFile(file)} onReset={() => { changeSettings({ ...DEFAULT_SETTINGS, language: settings.language }); notify('阅读设置已恢复。'); }} />)}
       {tr(modal === 'saves' && <SaveView slots={slots} state={game} profile={profile} autosave={loadAutosave(campaign)} initialMode={saveMode} onSave={saveSlot} onLoad={state => { resume(state); notify('书页翻回了那一刻。'); }} onDelete={deleteSlot} />)}
       {tr(modal === 'history' && <Backlog state={game} profile={profile} onReplay={replay} />)}
       {tr(modal === 'menu' && <div className="pause-content">{campaign === 'overseas' ? <span className="modern-seal-mark modern-seal-mark--large">何</span> : <BoneMark royal={hasRoyal(profile)} kunlun={hasKunlun(profile)} />}<p>{t("不用急。水也可以慢慢流。")}</p><div className="pause-buttons">{tr(screen === 'play' && <button className="gold-button" onClick={closeModal}>{t("继续此梦")}{' '}<Play size={15} /></button>)}<div className="pause-grid">{tr(LIBRARY.map(item => <button key={item.name} onClick={() => openModal(item.name)}><item.icon size={24} /><span>{tr(item.text)}</span><small>{tr(item.note)}</small></button>))}</div><div className="pause-rows"><button className="pause-row" onClick={() => openSaves('save')}><InkBookmark />{t("存读档")}<ChevronRight size={16} /></button><button className="pause-row" onClick={() => openModal('music')}><InkDrop />{t("听水集")}<ChevronRight size={16} /></button><button className="pause-row" onClick={() => openModal('settings')}><InkWind />{t("阅读设置")}<ChevronRight size={16} /></button></div>{tr(screen === 'play' && <button className={`pause-row pause-row--home ${confirmHome ? 'is-confirming' : ''}`} onClick={() => { if (confirmHome) toHome(); else setConfirmHome(true); }} aria-live="polite"><InkReturn />{tr(confirmHome ? '再点一次，回到标题' : '回到标题')}<small>{tr(confirmHome ? '此刻已自动留存，可随时续梦' : '此刻已自动留存')}</small></button>)}</div></div>)}

@@ -138,7 +138,6 @@
 :is(:lang(en), :lang(de)) .home-side-poem { display: none; }
 :lang(ja) :is(.dialogue-text, .history-copy, .character-description) { line-break: strict; word-break: normal; }
 @media (max-width: 700px) {
-  :is(:lang(en), :lang(de)) .home-body { width: 100%; }
   :is(:lang(en), :lang(de)) .home-title { font-size: 44px; }
   :is(:lang(en), :lang(de)) .home-header-note { display: none; }
   :is(:lang(en), :lang(de)) .home-library { flex-wrap: wrap; gap: 12px 18px; }
@@ -158,8 +157,109 @@
   :is(:lang(en), :lang(de)) .about-stats { flex-wrap: wrap; gap: 16px; }
   .setting-language [role] { flex-basis: 100%; }
 }
+@media (max-width: 760px) and (orientation: portrait) {
+  :is(:lang(en), :lang(de)) .app--home .home-screen {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-header {
+    height: auto;
+    gap: 4px;
+    padding: max(6px, env(safe-area-inset-top)) 14px 4px;
+  }
+  :is(:lang(en), :lang(de)) .home-header .brand { min-width: 0; }
+  :is(:lang(en), :lang(de)) .home-header .brand > span { font-size: 16px; letter-spacing: .04em; }
+  :is(:lang(en), :lang(de)) .home-header .brand small { display: none; }
+  :is(:lang(en), :lang(de)) .app--home .home-body {
+    position: relative;
+    inset: auto;
+    width: auto;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px max(16px, 5vw) 8px;
+    scrollbar-width: thin;
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-title { font-size: clamp(34px, 12vw, 72px); }
+  :is(:lang(en), :lang(de)) .app--home .home-english { max-width: 100%; }
+  :is(:lang(en), :lang(de)) .app--home .home-verse { margin-top: 14px; }
+  :is(:lang(en), :lang(de)) .app--home .home-verse > span { font-size: 18px; letter-spacing: 0; }
+  :is(:lang(en), :lang(de)) .app--home .home-verse p { margin-top: 5px; line-height: 1.45; }
+  :is(:lang(en), :lang(de)) .app--home .campaign-selector { width: 100%; }
+  :is(:lang(en), :lang(de)) .app--home .campaign-selector button {
+    flex: 1 1 0;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-body .home-main-menu {
+    width: 100%;
+    margin-top: 12px;
+    gap: 8px;
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-main-menu button { flex: 1 1 0; min-width: 0; padding-inline: 6px; }
+  :is(:lang(en), :lang(de)) .app--home .home-main-menu strong {
+    font-size: clamp(14px, 4vw, 19px);
+    line-height: 1.25;
+    white-space: normal;
+    letter-spacing: .02em;
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-main-menu small { max-width: 100%; white-space: normal; }
+  :is(:lang(en), :lang(de)) .app--home .home-body .home-library {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    max-width: none;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-library button {
+    min-width: 0;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+  :is(:lang(en), :lang(de)) .app--home .home-footer {
+    position: relative;
+    inset: auto;
+    gap: 8px;
+    padding: 0 16px env(safe-area-inset-bottom);
+  }
+}
+
+@media (max-width: 760px) {
+  :is(:lang(en), :lang(de)) .dialogue { --reading-block-size: min(35dvh, max(100px, calc(100dvh - 252px))); }
+}
 @media (max-height: 520px) and (orientation: landscape) {
-  :is(:lang(en), :lang(de)) .dialogue-text { max-height: 30vh; overflow-y: auto; }
   :is(:lang(en), :lang(de)) .home-title { font-size: 38px; }
   :is(:lang(en), :lang(de)) .ending-screen { align-items: flex-start; }
+  :is(:lang(en), :lang(de)) .dialogue-footer { flex-wrap: wrap; gap: 5px; }
+  :is(:lang(en), :lang(de)) .reading-controls { gap: 4px; }
+  :is(:lang(en), :lang(de)) .reading-controls button {
+    justify-content: center;
+    padding-inline: 4px;
+    line-height: 1.12;
+    font-size: 11px;
+    white-space: normal;
+  }
+}
+
+:is(:lang(en), :lang(de)) .ending-screen:is(.ending-screen--modern-home, .ending-screen--shenci-home) .ending-title {
+  font-size: clamp(26px, min(7vw, 7dvh), 58px);
+  line-height: 1.18;
+}
+:is(:lang(en), :lang(de)) .ending-screen:is(.ending-screen--modern-home, .ending-screen--shenci-home) .ending-content blockquote {
+  font-size: clamp(16px, 2.5dvh, 22px);
+  line-height: 1.55;
+  max-width: 100%;
+}
+@media (max-width: 500px) {
+  :is(:lang(en), :lang(de)) .ending-screen:has(.ending-art-toggle) { padding-top: max(64px, calc(env(safe-area-inset-top) + 54px)); }
+  :is(:lang(en), :lang(de)) .ending-art-toggle { top: max(10px, env(safe-area-inset-top)); min-height: 44px; }
+  :is(:lang(en), :lang(de)) .ending-screen:is(.ending-screen--modern-home, .ending-screen--shenci-home) .ending-content blockquote { padding-top: min(12dvh, 72px); }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  :is(:lang(en), :lang(de)) .ending-screen:is(.ending-screen--modern-home, .ending-screen--shenci-home) .ending-content blockquote { padding-top: 0; }
 }
