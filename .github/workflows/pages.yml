@@ -57,10 +57,6 @@ jobs:
           npm run test:assets
           npm run test:cgs
           npm run test:cache
-      - name: Verify the sharded offline edition
-        run: |
-          npm run portable
-          npm run test:portable
       - name: Keep regression screenshots and device traces
         if: always()
         uses: actions/upload-artifact@v7
@@ -77,9 +73,13 @@ jobs:
         with:
           path: dist
 
-  offline-single:
-    name: Verify the standalone offline edition
+  offline:
+    name: Verify offline edition (${{ matrix.edition }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [sharded, standalone]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -89,15 +89,20 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: Build and test the standalone HTML
+      - name: Build and test offline HTML
         run: |
-          npm run portable:single
-          VN_PORTABLE_FILE=artifacts/portable/异托邦-单文件.html npm run test:portable
-      - name: Keep standalone regression evidence
+          if [ "${{ matrix.edition }}" = "standalone" ]; then
+            npm run portable:single
+            VN_PORTABLE_FILE=artifacts/portable/异托邦-单文件.html npm run test:portable
+          else
+            npm run portable
+            npm run test:portable
+          fi
+      - name: Keep offline regression evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: standalone-offline-evidence
+          name: offline-${{ matrix.edition }}-evidence
           path: artifacts/
           retention-days: 7
           if-no-files-found: ignore
