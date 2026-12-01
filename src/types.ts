@@ -44,6 +44,7 @@ export interface Settings {
   musicVolume: number;
   ambienceVolume: number;
   sfxVolume: number;
+  voiceEnabled?: boolean;
   muted: boolean;
   reducedMotion: boolean;
   showSprites: boolean;

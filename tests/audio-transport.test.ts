@@ -99,6 +99,67 @@ for (const native of [false, true]) test(`${native ? 'native media' : 'Web Audio
   } finally { sound.dispose(); mock.restore(); }
 });
 
+const dialectFile = 'voice-shenci-mother-breakfast-math.mp3';
+const dialectId = 'dialogue:shenci-d-0-2:20:0';
+function voiceFrame(): ScoreFrame {
+  return {
+    ...scoreFrame('', null), scene: 'shenci-d-0-2', cue: dialectId,
+    events: [{ id: dialectId, dialogue: true, effects: [{ file: dialectFile, gain: 1 }] }, { id: 'dishes', effects: [{ id: 'page', gain: .4 }] }],
+  };
+}
+
+test('turning a page while the voice downloads clears the reading hold and never speaks over the new page', async () => {
+  const mock = device(), sound = new Soundscape();
+  try {
+    await sound.unlock(settings);
+    mock.hold(dialectFile);
+    const frame = voiceFrame();
+    sound.direct(frame);
+    assert.equal(sound.getSnapshot().dialoguePending, dialectId);
+    assert.equal(sound.getSnapshot().dialogue, undefined);
+    sound.direct({ ...frame, cue: 'next-page', events: [] });
+    assert.equal(sound.getSnapshot().dialoguePending, undefined);
+    mock.release(dialectFile);
+    await settle();
+    assert.ok(!mock.starts.some(voice => voice.key.endsWith(dialectFile)));
+  } finally { sound.dispose(); mock.restore(); }
+});
+
+for (const native of [false, true]) test(`${native ? 'native media' : 'Web Audio'}: replay leaves other effects alone and mute/toggle retire the active voice`, async () => {
+  const mock = device(native), sound = new Soundscape();
+  try {
+    await sound.unlock(settings);
+    const frame = voiceFrame();
+    sound.direct(frame);
+    await new Promise(resolve => setTimeout(resolve, 95));
+    assert.equal(sound.getSnapshot().dialogue, dialectId);
+    const effects = () => native
+      ? mock.media.filter(item => item.src.endsWith('sfx-page.mp3') && !item.paused).length
+      : mock.starts.filter(item => item.key.endsWith('sfx-page.mp3') && !item.stopped).length;
+    assert.equal(effects(), 1);
+    sound.replayDialogue(dialectId, settings);
+    sound.replayDialogue(dialectId, settings);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(sound.getSnapshot().dialogue, dialectId);
+    assert.equal(effects(), 1);
+    const activeVoices = () => native
+      ? mock.media.filter(item => item.src.endsWith(dialectFile) && !item.paused).length
+      : mock.starts.filter(item => item.key.endsWith(dialectFile) && !item.stopped).length;
+    assert.equal(activeVoices(), 1);
+    sound.update({ ...settings, voiceEnabled: false });
+    assert.equal(sound.getSnapshot().dialogue, undefined);
+    sound.update(settings);
+    await new Promise(resolve => setTimeout(resolve, 100));
+    assert.equal(activeVoices(), 0, 'Enabling voices does not restart the current dialogue');
+    sound.replayDialogue(dialectId, settings);
+    await settle();
+    assert.equal(sound.getSnapshot().dialogue, dialectId);
+    sound.update({ ...settings, sfxVolume: 0 });
+    assert.equal(sound.getSnapshot().dialogue, undefined);
+    assert.equal(sound.getSnapshot().dialoguePending, undefined);
+  } finally { sound.dispose(); mock.restore(); }
+});
+
 test('allowed autoplay starts title music; a persisted mute does not even create a device', async () => {
   const mock = device(), sound = new Soundscape();
   try {

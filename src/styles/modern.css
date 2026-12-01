@@ -389,11 +389,11 @@
     background-size: contain;
     background-position: center;
   }
-  .app--play:not(.app--hidden):has(.scene-art:is([data-art="cg-modern-photo-user"], [data-art^="cg-modern-hike-"])) .dialogue {
+  .app--play:not(.app--hidden):is([data-reading-cg="cg-modern-photo-user"], [data-reading-cg^="cg-modern-hike-"]) .dialogue {
     right: 53%;
     padding: 8px 8px 8px 16px;
   }
-  .app--play:not(.app--hidden):has(.scene-art:is([data-art="cg-modern-photo-user"], [data-art^="cg-modern-hike-"])) .dialogue-body { margin: 0; }
+  .app--play:not(.app--hidden):is([data-reading-cg="cg-modern-photo-user"], [data-reading-cg^="cg-modern-hike-"]) .dialogue-body { margin: 0; }
   .photo-view-toggle { top: max(74px, calc(env(safe-area-inset-top) + 58px)); }
 }
 
@@ -418,7 +418,7 @@
   .scene-art:is([data-art="cg-modern-photo-user"], [data-art^="cg-modern-hike-"]) .scene-image--current { animation: none !important; }
 }
 
-/* Keep all three independent editions reachable on narrow windows. */
+/* Keep both current stories reachable on narrow windows. */
 @media (max-width: 420px) {
   .campaign-selector { max-width: 100%; gap: 2px; }
   .campaign-selector button { padding-inline: 7px; letter-spacing: 0; font-size: 11px; }

@@ -16,10 +16,9 @@ function read<T>(key: string, fallback: T, campaign: Campaign = 'original'): T {
 }
 
 export const loadCampaign = (): Campaign => {
+  if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('edition') === 'archive-v6') return 'original';
   const value = read<unknown>('campaign', null);
-  // Retire the V6 entry preference without changing or deleting any save data.
-  const archive = typeof location !== 'undefined' && new URLSearchParams(location.search).get('edition') === 'archive-v6';
-  return value === 'overseas' ? 'overseas' : archive && value !== 'shenci' ? 'original' : 'shenci';
+  return value === 'overseas' ? 'overseas' : 'shenci';
 };
 
 export function persist(key: string, value: unknown, campaign: Campaign = 'original'): boolean {
@@ -45,7 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   language: 'zh',
   textSpeed: 32, autoDelay: 4, fontSize: 22, musicVolume: 45, ambienceVolume: 38, sfxVolume: 55,
   muted: false, reducedMotion: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, showSprites: true,
-  lightweight: false, autoAfterChoice: true,
+  lightweight: false, autoAfterChoice: true, voiceEnabled: true,
 };
 
 function clamp(value: unknown, min: number, max: number, fallback: number): number {
@@ -63,6 +62,7 @@ export function loadSettings(): Settings {
     musicVolume: clamp(raw.musicVolume, 0, 100, DEFAULT_SETTINGS.musicVolume),
     ambienceVolume: clamp(raw.ambienceVolume, 0, 100, DEFAULT_SETTINGS.ambienceVolume),
     sfxVolume: clamp(raw.sfxVolume, 0, 100, DEFAULT_SETTINGS.sfxVolume),
+    voiceEnabled: raw.voiceEnabled !== false,
     muted: raw.muted === true,
     reducedMotion: typeof raw.reducedMotion === 'boolean' ? raw.reducedMotion : DEFAULT_SETTINGS.reducedMotion,
     showSprites: raw.showSprites !== false,

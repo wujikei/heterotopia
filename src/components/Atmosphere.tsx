@@ -65,18 +65,21 @@ export function SceneArt({ name, motion = true, cg, readingId, blackout = false,
       element?.style.removeProperty('--r2-reading-top');
       return;
     }
-    const text = document.querySelector('.dialogue-text');
-    if (!element || !text) return;
+    const reading = document.querySelector('.dialogue-scroll');
+    if (!element || !reading) {
+      element?.style.removeProperty('--r2-reading-top');
+      return;
+    }
     // A detached/unlaid-out reading node is not a measured zero-height art region.
     let active = true;
     const measure = () => {
-      if (!active || !text.isConnected || !text.getClientRects().length) return;
-      const top = text.getBoundingClientRect().top - element.getBoundingClientRect().top;
+      if (!active || !reading.isConnected || !reading.getClientRects().length) return;
+      const top = reading.getBoundingClientRect().top - element.getBoundingClientRect().top;
       if (top > 0) element.style.setProperty('--r2-reading-top', `${top}px`);
     };
     const observer = new ResizeObserver(measure);
-    observer.observe(text);
-    observer.observe(text.closest('.dialogue') ?? text);
+    observer.observe(reading);
+    observer.observe(reading.closest('.dialogue') ?? reading);
     window.addEventListener('resize', measure);
     const frame = requestAnimationFrame(measure);
     void document.fonts.ready.then(measure);

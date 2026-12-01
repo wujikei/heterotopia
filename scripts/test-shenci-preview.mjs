@@ -28,7 +28,7 @@ async function open(campaign, seed, viewport={width:1366,height:768}, overrides=
   page.on('pageerror', e=>errors.push(String(e)));
   page.on('request', r=>{ if (/^https?:/.test(r.url()) && (!web || new URL(r.url()).origin !== origin)) errors.push(r.url()); });
   await beforeOpen?.(page);
-  await page.goto(url);
+  await page.goto(campaign === 'original' ? new URL('?edition=archive-v6', url).href : url);
   return { context, page };
 }
 function state(campaign, scene, select, extra={}) {
@@ -60,7 +60,7 @@ async function photoSource(page, name, mobile) {
 }
 try {
   const {context,page}=await open('shenci',null,{width:390,height:844});
-  const selector=page.locator('.campaign-selector button'); assert.equal(await selector.count(),3);
+  const selector=page.locator('.campaign-selector button'); assert.equal(await selector.count(),2);
   for(const item of await selector.all()) { const b=await item.boundingBox(); assert.ok(b.x>=0&&b.x+b.width<=390); }
   await page.screenshot({path:path.join(out,'01-首页-三卷与旧版.png')});
   await page.getByRole('button',{name:'启程',exact:true}).click();

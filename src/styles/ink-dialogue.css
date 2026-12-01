@@ -205,6 +205,14 @@
   text-align: left;
   cursor: pointer;
 }
+.dialogue-scroll {
+  max-block-size: var(--reading-block-size, min(46dvh, max(140px, calc(100dvh - 238px))));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #b69a635e transparent;
+}
+.dialogue-scroll:focus-visible { outline: 1px solid var(--brass); outline-offset: 3px; }
 .dialogue-advance:hover:not(:disabled) {
   color: inherit;
 }
@@ -494,6 +502,7 @@
 
 /* ---------- 手机横屏 / 很矮的窗口 ---------- */
 @media (max-height: 520px) and (min-width: 600px) {
+  .dialogue { --reading-block-size: min(38dvh, max(76px, calc(100dvh - 192px))); }
   .actor {
     height: calc(100dvh - 44px);
     width: 40vw;
@@ -511,6 +520,7 @@
     max-width: none;
     margin-right: 30vw;
   }
+  .app--play[data-reading-cg] .dialogue .dialogue-body { margin-right: 0; }
   /* Text stays on the left; let the palm gesture read through the right mist. */
   .app:has(.actor[data-actor-variant="palm"]:not(.actor--exit)) .dialogue-mist {
     -webkit-mask-image: linear-gradient(to right, #000 62%, rgba(0, 0, 0, .35) 80%, rgba(0, 0, 0, .16));

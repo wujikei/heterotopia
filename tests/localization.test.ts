@@ -1,9 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { compileScene, loadStory, newProfile, SCENES } from '../src/engine';
-import { isLanguage, LANGUAGES, storyText, translate } from '../src/localeText';
+import { campaignScenes, compileScene, loadStory, newProfile, SCENES } from '../src/engine';
+import { choiceText, isLanguage, LANGUAGES, storyText, translate } from '../src/localeText';
 import { autoDelayFor } from '../src/autoReading';
+import { englishPack } from '../src/englishPack';
+import { presentStoryText } from '../src/editorial';
+import { endingsForCampaign } from '../src/data/world';
+import { MODERN_RETURN_ENDING } from '../src/modern';
+import { SHENCI_RETURN_ENDING } from '../src/shenci';
+import { SHENCI_MOTHER_VOICES } from '../src/motherVoice';
 import type { Catalog, LanguagePack } from '../src/localeText';
 import type { EndingId } from '../src/types';
 
@@ -77,4 +83,77 @@ test('Latin automatic reading times actual words and allows longer translated pa
   assert.ok(autoDelayFor('Stay.', 4, undefined, 'en') < autoDelayFor(long, 4, undefined, 'en'));
   assert.ok(autoDelayFor(Array(300).fill('word').join(' '), 10, undefined, 'de') <= 30000);
   assert.equal(autoDelayFor('水声还在。', 4), autoDelayFor('水声还在。', 4, undefined, 'zh'));
+});
+
+for (const campaign of ['shenci', 'overseas'] as const) test(`${campaign}: English covers active pages, choices and ending cards`, async () => {
+  await loadStory(campaign);
+  const scenes = campaignScenes(campaign);
+  const endings = endingsForCampaign(campaign);
+  const royal = Object.keys(endings).filter(id => id.includes('-royal-')) as EndingId[];
+  const kunlun = (campaign === 'shenci' ? 'shenci-kunlun' : 'modern-kunlun') as EndingId;
+  const visited = scenes.map(scene => scene.id);
+  const profiles = [newProfile(campaign), { ...newProfile(campaign), visited, endings: [...royal, kunlun], oldNames: true }];
+  const checkUi = (source: string, id: string) => {
+    if (/\p{Script=Han}/u.test(source)) assert.ok(englishPack.ui[source]?.trim() && englishPack.ui[source] !== source, `${id} · ${source}`);
+  };
+  for (const scene of scenes) {
+    const choices = scene.blocks.flatMap(block => block.when ? [{ [block.when.choice]: block.when.value }] : []);
+    if (scene.blocks.some(block => block.royalCollapseOnly || block.returnMemory)) {
+      const flag = campaign === 'shenci' ? SHENCI_RETURN_ENDING : MODERN_RETURN_ENDING;
+      choices.push(...royal.map(id => ({ [flag]: id })));
+    }
+    for (const profile of profiles) for (const branch of [{}, ...choices]) {
+      for (const beat of compileScene(scene.id, profile, { choices: branch, inventory: [] })) {
+        if (beat.kind === 'text') {
+          const source = presentStoryText(beat.id, beat.text);
+          if (!source) continue;
+          const localized = storyText(beat.id, beat.text, englishPack);
+          if (/\p{Script=Han}/u.test(source)) assert.notEqual(localized, source, beat.id);
+          assert.doesNotMatch(localized, /\b[A-Z]-\d+(?:[a-z])?\b|\bthe camera (?:pulls back|began to pull back|lingered)\b/i, beat.id);
+          checkUi(beat.speaker, beat.id);
+          checkUi(beat.mood, beat.id);
+        } else if (beat.kind === 'choice') {
+          checkUi(beat.prompt, beat.id);
+          for (const option of beat.choices) {
+            assert.doesNotMatch(choiceText(`${beat.id}:${option.key}`, option.title, englishPack), /\p{Script=Han}/u, beat.id);
+            checkUi(option.detail, beat.id);
+            if (option.hint) checkUi(option.hint, beat.id);
+          }
+        }
+      }
+    }
+  }
+  for (const [id, ending] of Object.entries(endings)) {
+    for (const source of [ending.title, ending.subtitle, ending.quote, ending.description]) checkUi(source, id);
+  }
+});
+
+test('reviewed English follows the displayed page, the speaker and the actual action', async () => {
+  await Promise.all([loadStory('shenci'), loadStory('overseas')]);
+  const cases = [
+    ['shenci-d-1-5:96:0', /bellows.*sickle/],
+    ['shenci-d-1-5:99:0', /tortoise shell/],
+    ['shenci-d-1-12z:94:0', /your other self/],
+    ['shenci-d-1-12z:95:0', /still remember Yingdu/],
+    ['shenci-d-1-12z:151:0', /Qu Heng.*your hand/],
+    ['shenci-k-A-5:14:0', /Mi splashes Xu.*soaks Yu/],
+    ['modern-k-G-2:2:0', /bowl of porridge the old woman brought/],
+    ['modern-o-2-6:8:0', /more than a hundred and seventy questions/],
+    ['modern-o-4-2:2:0', /boat at the bank.*porridge/],
+    ['modern-o-4-2:3:0', /projector.*standby light/],
+    ['modern-o-4-2:4:0', /jade clasp away in the drawer/],
+    ['modern-o-5-7:15:0', /get in the photo/],
+    ['modern-o-5-7:17:0', /Tang Jin presses the shutter/],
+  ] as const;
+  for (const [id, expected] of cases) {
+    const campaign = id.startsWith('shenci-') ? 'shenci' : 'overseas';
+    const page = compileScene(id.split(':')[0], newProfile(campaign), { choices: {}, inventory: [] }).find(beat => beat.id === id);
+    assert.ok(page?.kind === 'text', id);
+    assert.match(storyText(id, page.text, englishPack), expected, id);
+  }
+  for (const [id, recording] of Object.entries(SHENCI_MOTHER_VOICES)) {
+    assert.ok(recording && englishPack.story[id], id);
+  }
+  const chapter = compileScene('modern-o-0-8', newProfile('overseas'), { choices: {}, inventory: [] });
+  assert.ok(!chapter.some(beat => beat.id === 'modern-o-0-8:19:0'));
 });

@@ -29,6 +29,7 @@
     "test:scene-direction": "node --import tsx scripts/with-preview.mjs scripts/test-scene-direction.mjs",
     "test:localization": "node --import tsx scripts/with-preview.mjs scripts/test-localization.mjs",
     "test:localization:webkit": "node --import tsx scripts/with-preview.mjs scripts/test-localization.mjs --webkit",
+    "test:latest-release": "node --import tsx scripts/with-preview.mjs scripts/test-latest-release.mjs",
     "test:modern": "node --import tsx scripts/with-preview.mjs scripts/test-modern.mjs",
     "test:endings": "node --import tsx scripts/with-preview.mjs scripts/test-ending-layout.mjs",
     "art:originals": "python scripts/encode-originals.py",
