@@ -100,12 +100,16 @@ if (standalone) {
     embedded += `<script data-portable-shard src="./离线资源/${file}"></script>`;
   }
   await writeFile(manifestPath, JSON.stringify({ version: 1, files, originals: Object.keys(originalMap).length, audio: Object.keys(audioMap).length }, null, 2) + '\n');
-  // Remove only files listed by this generator's previous manifest, never a
-  // directory or an arbitrary user-supplied path.
-  for (const old of previous?.files ?? []) {
-    if (/^resources-\d+-[a-f0-9]{12}\.js$/.test(old.file) && !files.some(item => item.file === old.file)) {
-      await unlink(path.join(folder, old.file)).catch(error => { if (error.code !== 'ENOENT') throw error; });
-    }
+  // Drop this generator's older shards. Only files that match its own naming
+  // pattern are touched: the manifest may be stale or missing, so the folder is
+  // scanned as well, and nothing outside the pattern is ever removed.
+  const shard = /^resources-\d+-[a-f0-9]{12}\.js$/;
+  const keep = new Set(files.map(item => item.file));
+  const stale = new Set((previous?.files ?? []).map(item => item.file).filter(name => shard.test(name)));
+  for (const name of await readdir(folder)) if (shard.test(name)) stale.add(name);
+  for (const name of stale) {
+    if (keep.has(name)) continue;
+    await unlink(path.join(folder, name)).catch(error => { if (error.code !== 'ENOENT') throw error; });
   }
 }
 const cssMatch = html.match(/<link\b[^>]*rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/);

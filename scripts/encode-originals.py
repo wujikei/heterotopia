@@ -1,14 +1,28 @@
-"""Store visually original artwork as pixel-identical lossless WebP."""
+"""Store the original artwork as high-quality lossy WebP.
+
+Lossless files cost about 900 KB per 1344x768 scene (201 MB for the whole
+library), so every non-lightweight scene waited on a megabyte of pixels before
+it could paint. Quality 92 with alpha at 100 keeps PSNR above 40 dB — visually
+transparent at 1:1 — for roughly a seventh of the bytes.
+"""
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDER = ROOT / 'public/art-original'
 MANIFEST = ROOT / 'src/data/art-manifest.json'
+
+
+def psnr(left: Image.Image, right: Image.Image) -> float:
+    diff = ImageChops.difference(left.convert('RGB'), right.convert('RGB'))
+    stat = ImageStat.Stat(diff)
+    mse = sum(value * value for value in stat.rms) / 3
+    return 99.0 if mse == 0 else 10 * math.log10(255 ** 2 / mse)
 
 
 def main() -> None:
@@ -28,12 +42,15 @@ def main() -> None:
         destination = source.with_suffix('.webp')
         with Image.open(source) as original:
             pixels = original.copy()
-            pixels.save(destination, 'WEBP', lossless=True, exact=True, method=6)
+            if 'A' in pixels.mode and pixels.getchannel('A').getextrema()[0] == 255:
+                pixels = pixels.convert('RGB')
+            pixels.save(destination, 'WEBP', quality=92, alpha_quality=100, method=6)
         with Image.open(destination) as result:
-            pixel_exact = result.size == pixels.size and result.mode == pixels.mode and result.tobytes() == pixels.tobytes()
-        if not pixel_exact:
+            same_shape = result.size == pixels.size and result.mode == pixels.mode
+            score = psnr(pixels, result)
+        if not same_shape or score < 40:
             destination.unlink(missing_ok=True)
-            raise RuntimeError(f'Lossless pixel verification failed: {name}')
+            raise RuntimeError(f'Re-encode check failed: {name} ({score:.2f} dB)')
         converted_pixel_verified += 1
         replacements[name] = destination.name
 

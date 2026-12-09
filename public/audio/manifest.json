@@ -9,7 +9,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.47059,
-      "bytes": 1356877,
+      "bytes": 904642,
       "integratedLUFS": -18.3,
       "truePeakDB": -2.95,
       "source": "Local ACE-Step 1.5"
@@ -20,7 +20,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 57.14286,
-      "bytes": 1373190,
+      "bytes": 915521,
       "integratedLUFS": -18.75,
       "truePeakDB": -2.23,
       "source": "Local ACE-Step 1.5"
@@ -31,7 +31,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.25,
-      "bytes": 1351862,
+      "bytes": 901299,
       "integratedLUFS": -18.47,
       "truePeakDB": -2.24,
       "source": "Local ACE-Step 1.5"
@@ -42,7 +42,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 146.84211,
-      "bytes": 3526091,
+      "bytes": 2350787,
       "integratedLUFS": -18.13,
       "truePeakDB": -2.23,
       "source": "Local ACE-Step 1.5"
@@ -53,7 +53,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.25,
-      "bytes": 1351865,
+      "bytes": 901302,
       "integratedLUFS": -18.46,
       "truePeakDB": -2.23,
       "source": "Local ACE-Step 1.5"
@@ -64,7 +64,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 57.14286,
-      "bytes": 1373178,
+      "bytes": 915509,
       "integratedLUFS": -18.28,
       "truePeakDB": -3.04,
       "source": "Local ACE-Step 1.5"
@@ -75,7 +75,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.0,
-      "bytes": 1345598,
+      "bytes": 897125,
       "integratedLUFS": -18.51,
       "truePeakDB": -2.26,
       "source": "Local ACE-Step 1.5"
@@ -86,7 +86,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 55.71429,
-      "bytes": 1338699,
+      "bytes": 892524,
       "integratedLUFS": -18.44,
       "truePeakDB": -3.32,
       "source": "Local ACE-Step 1.5"
@@ -97,7 +97,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 146.0,
-      "bytes": 3506032,
+      "bytes": 2337415,
       "integratedLUFS": -18.13,
       "truePeakDB": -2.26,
       "source": "Local ACE-Step 1.5"
@@ -108,7 +108,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 146.47059,
-      "bytes": 3517314,
+      "bytes": 2344936,
       "integratedLUFS": -18.25,
       "truePeakDB": -2.26,
       "source": "Local ACE-Step 1.5"
@@ -119,7 +119,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.66667,
-      "bytes": 1361896,
+      "bytes": 907989,
       "integratedLUFS": -18.26,
       "truePeakDB": -3.08,
       "source": "Local ACE-Step 1.5"
@@ -130,7 +130,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385146,
+      "bytes": 288909,
       "integratedLUFS": -26.43,
       "truePeakDB": -15.0,
       "source": "Original deterministic procedural sound design"
@@ -141,7 +141,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.37,
       "truePeakDB": -17.41,
       "source": "Original deterministic procedural sound design"
@@ -152,7 +152,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.43,
       "truePeakDB": -11.99,
       "source": "Original deterministic procedural sound design"
@@ -163,7 +163,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.44,
       "truePeakDB": -13.71,
       "source": "Original deterministic procedural sound design"
@@ -174,7 +174,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.44,
       "truePeakDB": -13.85,
       "source": "Original deterministic procedural sound design"
@@ -185,7 +185,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.45,
       "truePeakDB": -15.02,
       "source": "Original deterministic procedural sound design"
@@ -196,7 +196,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.44,
       "truePeakDB": -16.62,
       "source": "Original deterministic procedural sound design"
@@ -207,7 +207,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.45,
       "truePeakDB": -12.33,
       "source": "Original deterministic procedural sound design"
@@ -218,7 +218,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.43,
       "truePeakDB": -15.07,
       "source": "Original deterministic procedural sound design"
@@ -229,7 +229,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.45,
       "truePeakDB": -13.51,
       "source": "Original deterministic procedural sound design"
@@ -240,7 +240,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.44,
       "truePeakDB": -14.46,
       "source": "Original deterministic procedural sound design"
@@ -251,7 +251,7 @@
       "kind": "ambience",
       "loop": true,
       "seconds": 24.0,
-      "bytes": 385143,
+      "bytes": 288906,
       "integratedLUFS": -26.45,
       "truePeakDB": -13.83,
       "source": "Original deterministic procedural sound design"
@@ -570,7 +570,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 108.66667,
-      "bytes": 2609501,
+      "bytes": 1739725,
       "integratedLUFS": -18.38,
       "truePeakDB": -2.75,
       "source": "Local ACE-Step 1.5"
@@ -581,7 +581,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 87.66667,
-      "bytes": 2105442,
+      "bytes": 1403686,
       "integratedLUFS": -18.33,
       "truePeakDB": -2.75,
       "source": "Local ACE-Step 1.5"
@@ -592,7 +592,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 76.66667,
-      "bytes": 1841501,
+      "bytes": 1227725,
       "integratedLUFS": -18.27,
       "truePeakDB": -5.24,
       "source": "Local ACE-Step 1.5"
@@ -603,7 +603,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 80.0,
-      "bytes": 1921758,
+      "bytes": 1281232,
       "integratedLUFS": -18.26,
       "truePeakDB": -2.75,
       "source": "Local ACE-Step 1.5"
@@ -614,7 +614,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 65.21739,
-      "bytes": 1566905,
+      "bytes": 1044662,
       "integratedLUFS": -18.26,
       "truePeakDB": -5.41,
       "source": "Local ACE-Step 1.5"
@@ -625,7 +625,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 76.66667,
-      "bytes": 1841501,
+      "bytes": 1227725,
       "integratedLUFS": -18.21,
       "truePeakDB": -2.75,
       "source": "Local ACE-Step 1.5"
@@ -658,7 +658,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.0,
-      "bytes": 1345592,
+      "bytes": 897119,
       "integratedLUFS": -18.42,
       "truePeakDB": -1.99,
       "source": "Local ACE-Step 1.5"
@@ -669,7 +669,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 56.66667,
-      "bytes": 1361893,
+      "bytes": 907986,
       "integratedLUFS": -18.26,
       "truePeakDB": -2.86,
       "source": "Local ACE-Step 1.5"
@@ -680,7 +680,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 60.0,
-      "bytes": 1441376,
+      "bytes": 960932,
       "integratedLUFS": -18.27,
       "truePeakDB": -4.2,
       "source": "Original procedural plucked-string synthesis by scripts/build_shenci_playful.py; no samples"
@@ -691,7 +691,7 @@
       "kind": "music",
       "loop": true,
       "seconds": 33.47059,
-      "bytes": 805171,
+      "bytes": 536838,
       "integratedLUFS": -18.34,
       "truePeakDB": -2.95,
       "source": "Local ACE-Step 1.5"

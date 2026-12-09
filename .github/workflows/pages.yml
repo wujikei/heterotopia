@@ -19,6 +19,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: Check out the game
         uses: actions/checkout@v7
@@ -76,6 +79,9 @@ jobs:
   offline:
     name: Verify offline edition (${{ matrix.edition }})
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     strategy:
       fail-fast: false
       matrix:
@@ -89,6 +95,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Remove stale offline output
+        run: rm -rf 离线资源 异托邦.html artifacts/portable
       - name: Build and test offline HTML
         run: |
           if [ "${{ matrix.edition }}" = "standalone" ]; then
