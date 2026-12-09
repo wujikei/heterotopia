@@ -4,10 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { chromium, firefox, webkit } from 'playwright';
 import { advance, compileScene, enterScene, newGame, newProfile, SCENES } from '../src/engine.ts';
 import { BACKGROUNDS, CHARACTERS, ENDINGS } from '../src/data/world.ts';
-import { EXTRAS } from '../src/data/extras.ts';
-import { loadStory } from '../src/story.ts';
+import { EXTRAS, extraFor } from '../src/data/extras.ts';
+import { loadStory, SHENCI_SCENES } from '../src/story.ts';
 
 await loadStory();
+await loadStory('shenci');
 const base = process.env.VN_TEST_URL || 'http://127.0.0.1:4181';
 const name = process.env.VN_TEST_BROWSER || 'chromium';
 const browser = await { chromium, firefox, webkit }[name].launch();
@@ -26,14 +27,13 @@ for (const scene of SCENES) {
 assert.equal(endings.size, 6);
 
 const extraReadIds = new Map(EXTRAS.map(character => {
-  const scene = SCENES.find(item => item.blocks.some(block => {
-    const speaker = block.tag.split('·')[0];
-    return speaker === character.name || (character.key === 'daoist' && speaker === '邋遢道士');
-  }));
-  const index = scene?.blocks.findIndex(block => {
-    const speaker = block.tag.split('·')[0];
-    return speaker === character.name || (character.key === 'daoist' && speaker === '邋遢道士');
-  });
+  // Script tags use the in-story names (屈原、当朝王、王·骤怒), so reuse the
+  // production alias table instead of matching EXTRAS names literally.
+  const speaks = block => extraFor(block.tag)?.key === character.key;
+  // 屈原、令尹、太祝、老将、老臣 live in the R2 (沈辞) script, which ships as a
+  // separate campaign chunk, so look through both loaded story sets.
+  const scene = [...SCENES, ...SHENCI_SCENES].find(item => item.blocks.some(speaks));
+  const index = scene?.blocks.findIndex(speaks);
   assert.ok(scene && index !== undefined && index >= 0, `Missing first spoken line for ${character.key}`);
   return [character.key, `${scene.id}:${index}:0`];
 }));
