@@ -62,10 +62,17 @@ test('every expression override reaches a speaking or explicitly staged page wit
 });
 
 test('only registered side portraits stage; explicit silent presence is narrow', () => {
-  assert.equal(AVAILABLE_EXTRAS.size, 5);
+  assert.equal(AVAILABLE_EXTRAS.size, 11);
   assert.equal(extraFor('周老师')?.key, 'zhou');
   assert.equal(extraFor('邋遢道士')?.key, 'daoist');
   assert.equal(extraFor('提到周老师'), undefined);
+  // 水边的人 / 屈原 / 文人 share one anonymous figure; stage directions fall back to the bare name.
+  assert.equal(extraFor('水边的人')?.key, 'shuibian');
+  assert.equal(extraFor('屈原')?.key, 'shuibian');
+  assert.equal(extraFor('文人')?.key, 'shuibian');
+  assert.equal(extraFor('王·骤怒')?.key, 'king');
+  assert.equal(extraFor('老臣')?.key, 'clear');
+  assert.equal(extraFor('先王之魂'), undefined, 'the dead king is not the living one');
   assert.deepEqual(presenceForBeat('B-13:8:2'), ['mi']);
   const scene = { id: 'B-13', route: 'kunlun' } as Scene;
   const silent = actorForBeat(textBeat('B-13:8:2', '', '旁白'), scene, []);

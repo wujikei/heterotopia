@@ -35,10 +35,11 @@ const source = await readFile(path.join(dist, '原著剧本-V6.txt'));
 const modernSource = await readFile(path.join(root, 'public', '原著剧本-海外现代线.txt'));
 const shenciSource = await readFile(path.join(root, 'public', '原著剧本-沈辞新版.txt'));
 const audioMap = {};
-for (const name of await readdir(path.join(dist, 'audio'))) {
+const audioRoot = path.join(dist, 'audio');
+for (const name of await readdir(audioRoot, { recursive: true })) {
   if (!name.endsWith('.mp3')) continue;
-  const audio = await readFile(path.join(dist, 'audio', name));
-  audioMap[name] = `data:audio/mpeg;base64,${audio.toString('base64')}`;
+  const audio = await readFile(path.join(audioRoot, name));
+  audioMap[name.split(path.sep).join('/')] = `data:audio/mpeg;base64,${audio.toString('base64')}`;
 }
 const sourceUrls = `globalThis.__HETEROTOPIA_SOURCE__="data:text/plain;charset=utf-8;base64,${source.toString('base64')}";globalThis.__HETEROTOPIA_MODERN_SOURCE__="data:text/plain;charset=utf-8;base64,${modernSource.toString('base64')}";globalThis.__HETEROTOPIA_SHENCI_SOURCE__="data:text/plain;charset=utf-8;base64,${shenciSource.toString('base64')}";`;
 const media = [['__HETEROTOPIA_ORIGINALS__', originalMap], ['__HETEROTOPIA_AUDIO__', audioMap]];

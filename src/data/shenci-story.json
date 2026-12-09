@@ -2501,7 +2501,7 @@
       "chapter": "共通 · 古镇与陆祭",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "town-street",
       "blocks": [
         {
           "tag": "背景",
@@ -2551,7 +2551,7 @@
           "pages": [
             "（石板街从堤下一直铺到镇里。石头被踩得发亮，中间低下去一道槽，两边高。这具身体的脚知道哪块石板松了，走到那块跟前，自己就抬脚跨过去。你的脑子跟不上，一脚踩上去，石板一翘，\"啪\"一声，泥水溅了你一裤腿。）"
           ],
-          "background": "village",
+          "background": "town-street",
           "musicCue": "hearth",
           "ambienceCue": "wind",
           "effects": [
@@ -2683,7 +2683,8 @@
           ],
           "pages": [
             "（再往里是陶摊。三排陶罐，按大小排，最大的到人腰，最小的只有拳头大，说是装药的。摊主坐在中间，手里拿一根小木棍。）"
-          ]
+          ],
+          "background": "town-pottery-stall"
         },
         {
           "tag": "旁白",
@@ -3054,7 +3055,8 @@
           ],
           "pages": [
             "（再往前是盐摊。）"
-          ]
+          ],
+          "background": "town-salt-stall"
         },
         {
           "tag": "旁白",
@@ -4099,7 +4101,7 @@
       "chapter": "共通 · 古镇与陆祭",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "town-fish-stall",
       "blocks": [
         {
           "tag": "背景",
@@ -4507,7 +4509,8 @@
           ],
           "pages": [
             "（路过布摊的时候，那个妇人正低着头写字。）"
-          ]
+          ],
+          "background": "town-street"
         },
         {
           "tag": "旁白",
@@ -5591,7 +5594,7 @@
       "chapter": "共通 · 古镇与陆祭",
       "route": "common",
       "script": "shenci",
-      "background": "hut",
+      "background": "shrine-day-altar",
       "blocks": [
         {
           "tag": "背景",
@@ -6970,7 +6973,7 @@
       "chapter": "共通 · 河畔",
       "route": "common",
       "script": "shenci",
-      "background": "modern-night-river",
+      "background": "shrine-night-fire",
       "blocks": [
         {
           "tag": "背景",
@@ -7919,7 +7922,8 @@
           ],
           "pages": [
             "（火小下去了。）"
-          ]
+          ],
+          "background": "shrine-night-embers"
         },
         {
           "tag": "旁白",
@@ -8945,7 +8949,7 @@
       "chapter": "共通 · 河畔",
       "route": "common",
       "script": "shenci",
-      "background": "modern-night-river",
+      "background": "river-night-rain",
       "blocks": [
         {
           "tag": "旁白",
@@ -8961,7 +8965,7 @@
           "lines": [
             "河岸。雨夜。天上只有星，星被云盖了大半。"
           ],
-          "background": "modern-night-river",
+          "background": "river-night-rain",
           "musicCue": "chu-night-river",
           "ambienceCue": "rain"
         },
@@ -9866,14 +9870,14 @@
       "chapter": "共通 · 天问七夜",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "river-night-empty",
       "blocks": [
         {
           "tag": "背景",
           "lines": [
             "河岸。无雨。水面黑，反着星光。"
           ],
-          "background": "shenci-night-mooring"
+          "background": "river-night-empty"
         },
         {
           "tag": "音效",
@@ -10409,14 +10413,14 @@
       "chapter": "共通 · 天问七夜",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "river-night-mist",
       "blocks": [
         {
           "tag": "背景",
           "lines": [
             "河岸。夜。水面起了一层薄雾，只到脚踝那么高。"
           ],
-          "background": "modern-night-river"
+          "background": "river-night-mist"
         },
         {
           "tag": "音效",
@@ -11226,14 +11230,14 @@
       "chapter": "共通 · 天问七夜",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "river-night-moon",
       "blocks": [
         {
           "tag": "背景",
           "lines": [
             "河岸。有月，很细，一弯，挂在河对岸的树梢上。"
           ],
-          "background": "modern-night-river"
+          "background": "river-night-moon"
         },
         {
           "tag": "音效",
@@ -12052,14 +12056,14 @@
       "chapter": "共通 · 天问七夜",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "river-night-flood",
       "blocks": [
         {
           "tag": "背景",
           "lines": [
             "河岸。夜。水涨了一点，淹到最下面那块石头的腰。"
           ],
-          "background": "modern-night-river"
+          "background": "river-night-flood"
         },
         {
           "tag": "音效",
@@ -13802,14 +13806,14 @@
       "chapter": "共通 · 天问七夜",
       "route": "common",
       "script": "shenci",
-      "background": "village",
+      "background": "river-dawn-almost",
       "blocks": [
         {
           "tag": "背景",
           "lines": [
             "河岸。天将明未明。水面灰白，没有风。"
           ],
-          "background": "shenci-valley-dawn"
+          "background": "river-dawn-almost"
         },
         {
           "tag": "音效",
@@ -15565,7 +15569,7 @@
           "pages": [
             "（到了河边。）"
           ],
-          "background": "modern-night-river",
+          "background": "river-dawn-almost",
           "musicCue": "chu-night-river",
           "ambienceCue": "river"
         },
@@ -18279,7 +18283,7 @@
       "chapter": "王裔 · 入局 · 五日至寿春",
       "route": "royal",
       "script": "shenci",
-      "background": "tomb",
+      "background": "tomb-namewall",
       "blocks": [
         {
           "tag": "背景",
@@ -18840,7 +18844,7 @@
       "chapter": "王裔 · 装疯 · 身份",
       "route": "royal",
       "script": "shenci",
-      "background": "tomb",
+      "background": "tomb-namewall",
       "blocks": [
         {
           "tag": "背景",
@@ -18990,7 +18994,7 @@
       "chapter": "王裔 · 装疯 · 身份",
       "route": "royal",
       "script": "shenci",
-      "background": "tomb",
+      "background": "tomb-lamp-room",
       "blocks": [
         {
           "tag": "背景",
@@ -19725,7 +19729,7 @@
       "chapter": "王裔 · 装疯 · 身份",
       "route": "royal",
       "script": "shenci",
-      "background": "palace",
+      "background": "palace-stage-curtain",
       "blocks": [
         {
           "tag": "背景",
@@ -20136,7 +20140,7 @@
       "chapter": "王裔 · 装疯 · 身份",
       "route": "royal",
       "script": "shenci",
-      "background": "tomb",
+      "background": "tomb-lamp-room",
       "blocks": [
         {
           "tag": "背景",
@@ -22009,7 +22013,8 @@
           "tag": "背景",
           "lines": [
             "老将府。城外，一处偏僻的小院。院墙矮，门旧，门口连个石狮子都没有。墙头爬着几根枯了的藤。"
-          ]
+          ],
+          "background": "minister-yard-sword"
         },
         {
           "tag": "旁白",
@@ -22682,7 +22687,8 @@
           "tag": "背景",
           "lines": [
             "外戚府。城中，最气派的一条街上。门前，两尊石兽，张牙舞爪。门楣上，朱漆，新刷过，红得刺眼。"
-          ]
+          ],
+          "background": "minister-yard-abacus"
         },
         {
           "tag": "旁白",
@@ -23436,7 +23442,8 @@
           "tag": "背景",
           "lines": [
             "主和派府。城中，一处清冷的小宅。门可罗雀。院子里落叶积了厚厚一层，也没人扫。"
-          ]
+          ],
+          "background": "minister-yard-leaf"
         },
         {
           "tag": "旁白",
@@ -24313,7 +24320,7 @@
       "chapter": "王裔 · 戏中戏 · 验罪",
       "route": "royal",
       "script": "shenci",
-      "background": "cg-modern-ritual",
+      "background": "palace-stage-front",
       "blocks": [
         {
           "tag": "背景",
@@ -24454,7 +24461,7 @@
       "chapter": "王裔 · 戏中戏 · 验罪",
       "route": "royal",
       "script": "shenci",
-      "background": "cg-modern-ritual",
+      "background": "palace-banquet-side",
       "blocks": [
         {
           "tag": "背景",
@@ -25775,7 +25782,7 @@
       "chapter": "王裔 · 城破 · 决断",
       "route": "royal",
       "script": "shenci",
-      "background": "river",
+      "background": "ferry-mist",
       "blocks": [
         {
           "tag": "背景",
@@ -26204,7 +26211,7 @@
       "chapter": "王裔 · 城破 · 决断",
       "route": "royal",
       "script": "shenci",
-      "background": "modern-chu-courtyard",
+      "background": "hut-leaking",
       "blocks": [
         {
           "tag": "背景",
@@ -26756,7 +26763,7 @@
       "chapter": "王裔 · 哀郢",
       "route": "royal",
       "script": "shenci",
-      "background": "village",
+      "background": "relic-roster",
       "blocks": [
         {
           "tag": "背景",
@@ -26954,7 +26961,7 @@
       "chapter": "王裔 · 哀郢",
       "route": "royal",
       "script": "shenci",
-      "background": "village",
+      "background": "relic-plates",
       "blocks": [
         {
           "tag": "背景",
@@ -27105,7 +27112,7 @@
       "chapter": "王裔 · 随队",
       "route": "royal",
       "script": "shenci",
-      "background": "village",
+      "background": "relic-banner",
       "blocks": [
         {
           "tag": "背景",
@@ -27868,7 +27875,7 @@
       "chapter": "王裔 · 国殇",
       "route": "royal",
       "script": "shenci",
-      "background": "village",
+      "background": "relic-banner",
       "blocks": [
         {
           "tag": "背景",
@@ -29546,7 +29553,7 @@
       "chapter": "王裔 · 怀沙",
       "route": "royal",
       "script": "shenci",
-      "background": "river",
+      "background": "relic-riverstone",
       "blocks": [
         {
           "tag": "背景",
@@ -29881,7 +29888,7 @@
       "chapter": "王裔 · 渔父",
       "route": "royal",
       "script": "shenci",
-      "background": "river",
+      "background": "ferry-mist",
       "blocks": [
         {
           "tag": "背景",
@@ -30125,7 +30132,7 @@
       "chapter": "王裔 · 橘颂",
       "route": "royal",
       "script": "shenci",
-      "background": "river",
+      "background": "ferry-dusk",
       "blocks": [
         {
           "tag": "背景",
@@ -30170,7 +30177,7 @@
       "chapter": "王裔 · 橘颂",
       "route": "royal",
       "script": "shenci",
-      "background": "river",
+      "background": "ferry-dusk",
       "blocks": [
         {
           "tag": "背景",
@@ -30386,7 +30393,7 @@
       "chapter": "王裔 · 橘颂",
       "route": "royal",
       "script": "shenci",
-      "background": "hut",
+      "background": "hut-leaking",
       "blocks": [
         {
           "tag": "背景",
@@ -30458,7 +30465,7 @@
       "chapter": "王裔 · 橘颂",
       "route": "royal",
       "script": "shenci",
-      "background": "hut",
+      "background": "hut-herbs",
       "blocks": [
         {
           "tag": "背景",
@@ -30647,7 +30654,7 @@
       "chapter": "王裔 · 橘颂",
       "route": "royal",
       "script": "shenci",
-      "background": "hut",
+      "background": "hut-herbs",
       "blocks": [
         {
           "tag": "背景",
@@ -30816,7 +30823,7 @@
       "chapter": "王裔 · 城破 · 决断",
       "route": "royal",
       "script": "shenci",
-      "background": "river",
+      "background": "ferry-bank-close",
       "blocks": [
         {
           "tag": "选择",
@@ -30885,7 +30892,7 @@
           "pages": [
             "（数字和第一次一样。秒针动了一下——只一下，又停。）"
           ],
-          "background": "classroom",
+          "background": "prop-clock",
           "blackout": false,
           "effects": []
         },
@@ -30897,7 +30904,7 @@
           "pages": [
             "（屏幕上一行字：\"小辞，面要凉哒。\"没有声音。）"
           ],
-          "background": "bedroom",
+          "background": "prop-phone",
           "blackout": false,
           "effects": []
         },
@@ -30909,7 +30916,7 @@
           "pages": [
             "（那条河，还在往高处流。船尾白衣少年的脚踝，那圈墨，干了。）"
           ],
-          "background": "classroom",
+          "background": "prop-oldmap",
           "blackout": false,
           "effects": []
         },
@@ -30921,7 +30928,7 @@
           "pages": [
             "（一只手拿起笔，停在\"文\"字上方。不落笔。）"
           ],
-          "background": "classroom-day",
+          "background": "prop-subject-form",
           "blackout": false,
           "effects": []
         }
@@ -30935,7 +30942,7 @@
       "chapter": "昆仑 · 入班 · 巫童",
       "route": "kunlun",
       "script": "shenci",
-      "background": "hut",
+      "background": "shed-night-inn",
       "blocks": [
         {
           "tag": "背景",
@@ -31135,7 +31142,7 @@
       "chapter": "昆仑 · 入班 · 巫童",
       "route": "kunlun",
       "script": "shenci",
-      "background": "hut",
+      "background": "shed-night-inn",
       "blocks": [
         {
           "tag": "背景",
@@ -34098,7 +34105,7 @@
       "chapter": "昆仑 · 巡游 · 扮神",
       "route": "kunlun",
       "script": "shenci",
-      "background": "village",
+      "background": "grain-shed",
       "blocks": [
         {
           "tag": "背景",
@@ -34273,7 +34280,7 @@
       "chapter": "昆仑 · 巡游 · 扮神",
       "route": "kunlun",
       "script": "shenci",
-      "background": "village",
+      "background": "grain-shed",
       "blocks": [
         {
           "tag": "背景",
@@ -34811,7 +34818,7 @@
       "chapter": "昆仑 · 巡游 · 扮神",
       "route": "kunlun",
       "script": "shenci",
-      "background": "village",
+      "background": "well-yard",
       "blocks": [
         {
           "tag": "背景",
@@ -35452,7 +35459,7 @@
       "chapter": "昆仑 · 巡游 · 扮神",
       "route": "kunlun",
       "script": "shenci",
-      "background": "hut",
+      "background": "village-school",
       "blocks": [
         {
           "tag": "背景",
@@ -37493,7 +37500,7 @@
       "chapter": "昆仑 · 大风 · 磨难",
       "route": "kunlun",
       "script": "shenci",
-      "background": "river",
+      "background": "boat-cabin-full",
       "blocks": [
         {
           "tag": "背景",
@@ -37517,7 +37524,8 @@
           ],
           "pages": [
             "（舱底有一只皮囊。扎得紧。上面压着一片简，两个字：莫解。）"
-          ]
+          ],
+          "background": "boat-windsock"
         },
         {
           "tag": "旁白",
@@ -37616,7 +37624,7 @@
       "chapter": "昆仑 · 大风 · 磨难",
       "route": "kunlun",
       "script": "shenci",
-      "background": "cg-modern-storm",
+      "background": "boat-cabin-full",
       "blocks": [
         {
           "tag": "背景",
@@ -37985,7 +37993,7 @@
       "chapter": "昆仑 · 大风 · 磨难",
       "route": "kunlun",
       "script": "shenci",
-      "background": "modern-river-aboard",
+      "background": "boat-cabin-empty",
       "blocks": [
         {
           "tag": "背景",
@@ -38001,7 +38009,7 @@
           "pages": [
             "（六个人坐在空舱里。谁也不看谁。）"
           ],
-          "background": "modern-river-aboard",
+          "background": "boat-cabin-empty",
           "musicCue": "silence",
           "ambienceCue": "river"
         },
@@ -38165,7 +38173,7 @@
       "chapter": "昆仑 · 大风 · 磨难",
       "route": "kunlun",
       "script": "shenci",
-      "background": "river",
+      "background": "boat-cabin-empty",
       "blocks": [
         {
           "tag": "背景",
@@ -38602,7 +38610,7 @@
       "chapter": "昆仑 · 大风 · 磨难",
       "route": "kunlun",
       "script": "shenci",
-      "background": "river",
+      "background": "greenrice-shore",
       "blocks": [
         {
           "tag": "背景",
@@ -38760,7 +38768,7 @@
       "chapter": "昆仑 · 大风 · 磨难",
       "route": "kunlun",
       "script": "shenci",
-      "background": "river",
+      "background": "greenrice-shore",
       "blocks": [
         {
           "tag": "背景",
@@ -42421,7 +42429,7 @@
       "chapter": "昆仑 · 屋檐",
       "route": "kunlun",
       "script": "shenci",
-      "background": "hut",
+      "background": "prop-cloth",
       "blocks": [
         {
           "tag": "背景",
@@ -42870,7 +42878,7 @@
       "chapter": "昆仑 · 小衣",
       "route": "kunlun",
       "script": "shenci",
-      "background": "hut",
+      "background": "prop-oar",
       "blocks": [
         {
           "tag": "背景",
@@ -43504,7 +43512,7 @@
       "chapter": "昆仑 · 折桨",
       "route": "kunlun",
       "script": "shenci",
-      "background": "river",
+      "background": "prop-nine-rivers",
       "blocks": [
         {
           "tag": "旁白",
@@ -46750,7 +46758,8 @@
           ],
           "pages": [
             "（学校旁边新开了一家陶器铺。店主是个姑娘，左脸有一块胎记。她做的罐子，两只耳朵一大一小，一只高一只低。她把它摆在最显眼的地方，说这样端着不烫手。有人笑她做歪了，她也不恼，说歪有歪的好。）"
-          ]
+          ],
+          "background": "shop-pottery"
         },
         {
           "tag": "旁白",
@@ -46806,7 +46815,7 @@
           "pages": [
             "（有一家琴行，调音的女孩眼睛睁着，却不看人。她的指尖在琴弦上一根一根摸过去，听准了，才动手拧。琴声时断时续，像有人在很认真地，跟每一根弦说话。）"
           ],
-          "background": "alley"
+          "background": "shop-music"
         },
         {
           "tag": "旁白",
@@ -46853,7 +46862,7 @@
           "pages": [
             "（巷子口，修伞摊的铁盒还在。矮凳上积了一层灰，旧幡收着，靠在墙边。交给你古图的那位老人，很久没有来了。）"
           ],
-          "background": "alley"
+          "background": "school-gate-umbrella"
         }
       ],
       "next": "shenci-m-4-2"

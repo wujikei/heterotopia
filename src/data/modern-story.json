@@ -3107,7 +3107,7 @@
       "chapter": "共通卷 天问七夜",
       "route": "common",
       "script": "modern",
-      "background": "village",
+      "background": "town-street",
       "blocks": [
         {
           "tag": "背景",
@@ -7675,7 +7675,7 @@
       "chapter": "王裔卷 旧名与城破",
       "route": "royal",
       "script": "modern",
-      "background": "ritual",
+      "background": "palace-stage-curtain",
       "blocks": [
         {
           "tag": "背景",
@@ -22411,7 +22411,7 @@
       "chapter": "昆仑卷 诸神与水声",
       "route": "kunlun",
       "script": "modern",
-      "background": "river",
+      "background": "well-yard",
       "blocks": [
         {
           "tag": "背景",
@@ -23056,7 +23056,7 @@
       "chapter": "昆仑卷 诸神与水声",
       "route": "kunlun",
       "script": "modern",
-      "background": "river",
+      "background": "village-school",
       "blocks": [
         {
           "tag": "背景",

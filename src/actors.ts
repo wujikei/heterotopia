@@ -3,7 +3,7 @@ import { extraFor } from './data/extras';
 import { BEAT_OVERRIDES, expressionForBeat, type Expression } from './data/expressions';
 import { presenceForBeat } from './data/presence';
 import { modernExpressionForBeat } from './data/modernPerformance';
-import { actorPortraitCandidates, variantForBeat, type ActorVariant } from './data/actorVariants';
+import { actorPortraitCandidates, variantForBeat, SHUIBIAN_STAGED, type ActorVariant } from './data/actorVariants';
 import { overseasArt, overseasPortrait } from './overseasArt';
 import type { OverseasTone } from './overseasIdentity';
 import type { Beat, Character, Scene } from './types';
@@ -22,7 +22,9 @@ export function portraitCandidatesForActor(actor: StageActor, tone?: OverseasTon
 /** Presentation only: the speaker and the story state stay untouched. */
 export function actorForBeat(beat: Beat, scene: Scene, beats: Beat[]): StageActor | undefined {
   if (beat.kind !== 'text') return;
-  const voiceOffstage = scene.script === 'shenci' && (beat.mood.includes('画外音') || beat.speaker === '水边的人');
+  // 水边的人 is anonymous: he exists only where the protagonist can actually see him.
+  const anonymousRiver = beat.speaker === '水边的人' || beat.speaker === '屈原' || beat.speaker === '文人';
+  const voiceOffstage = scene.script === 'shenci' && (beat.mood.includes('画外音') || (anonymousRiver && !SHUIBIAN_STAGED.has(scene.id)));
   if (voiceOffstage) return;
   let character = characterFor(beat.speaker);
   // In the overseas ancient chapters Lin Yue speaks through Xu's body.
@@ -47,7 +49,7 @@ export function actorForBeat(beat: Beat, scene: Scene, beats: Beat[]): StageActo
       borrowed = true;
     }
   }
-  return { character, label: modernBorrowed ? '林越（戌身）' : borrowed ? '戌（沈辞）' : character.name, castKey, expression: modernExpressionForBeat(beat, character.key) ?? (silent ? BEAT_OVERRIDES[beat.id] ?? 'default' : expressionForBeat(beat)), variant: variantForBeat(character.key, beat, scene) };
+  return { character, label: modernBorrowed ? '林越（戌身）' : borrowed ? '戌（沈辞）' : anonymousRiver ? beat.speaker : character.name, castKey, expression: modernExpressionForBeat(beat, character.key) ?? (silent ? BEAT_OVERRIDES[beat.id] ?? 'default' : expressionForBeat(beat)), variant: variantForBeat(character.key, beat, scene) };
 }
 
 export function actorInCast(actor: StageActor, cast: string[]): boolean {

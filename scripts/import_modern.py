@@ -18,6 +18,15 @@ TAG = re.compile(r'^【([^】]+)】(.*)$')
 CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩'
 SCENES: list[dict] = []
 
+# 补缺背景接入：现代化线里几场换成专用景（母版在 resources/art-src/backgrounds/v3）。
+# 写进导入器而不是手改 modern-story.json，才能通过 determinism 测试。
+BACKGROUND_OVERRIDES = {
+    'modern-k-B-8': 'well-yard',
+    'modern-k-B-12': 'village-school',
+    'modern-o-0-6': 'town-street',
+    'modern-r-B-6': 'palace-stage-curtain',
+}
+
 
 def pages(text: str, limit: int = 120) -> list[str]:
     chunks = re.findall(r'.*?[。！？；](?:[”’」』]+)?|.+$', text)
@@ -320,6 +329,11 @@ def main():
         s['blocks'] = [b for b in s['blocks'] if not (b.get('when', {}).get('choice') == s['id'] + ':0' and not any(x['tag'] == '选择' for x in s['blocks']))]
     for s in (by_id['modern-c-1-13a'], by_id['modern-c-1-13b']):
         for block in s['blocks']: block.pop('when', None)
+    # 补缺背景接入：现代化线这几场换成专用景（母版见 resources/art-src/backgrounds/v3）。
+    # 放在这里而不是手改 modern-story.json，导入才是可复现的。
+    for s in SCENES:
+        if s['id'] in BACKGROUND_OVERRIDES:
+            s['background'] = BACKGROUND_OVERRIDES[s['id']]
     for s in SCENES:
         if not any(b.get('pages') or b.get('options') for b in s['blocks']): raise ValueError('Empty scene: ' + s['id'])
         if s.get('next'): assert s['next'] in by_id, s['id']

@@ -1,9 +1,12 @@
 import type { Beat, EndingId, GameState, Profile, Scene } from './types';
 import { characterFor } from './data/world';
 import { extraFor } from './data/extras';
+import { voiceLanguage } from './voicePack';
 
 export const isShenci = (id: string) => id.startsWith('shenci-');
-export const SHENCI_START = 'shenci-d-0-1';
+export const SHENCI_START = 'shenci-d-0-0';
+/** 英文（及日、德）版不给这道声音选择，直接进清晨。 */
+export const shenciStart = () => voiceLanguage() === 'zh' ? SHENCI_START : 'shenci-d-0-1';
 export const SHENCI_FORK = 'shenci-d-1-13';
 export const SHENCI_RETURN_ENDING = 'shenci-return-ending';
 export const shenciHasRoyal = (p: Profile) => p.endings.some(id => id.startsWith('shenci-royal-'));

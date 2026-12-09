@@ -1,9 +1,19 @@
 {
   "title": "异托邦 · 沈辞新版",
   "sourceSha256": "ea38f86e1530368a6879ae763ba3e508d0a10830072724eae4c52b430b406664",
-  "sceneCount": 308,
+  "sceneCount": 309,
   "pageCount": 4670,
   "scenes": [
+    {
+      "id": "shenci-d-0-0",
+      "title": "开场·两副声音",
+      "sourceId": "0-0",
+      "chapter": "序章 · 清晨与校园",
+      "route": "prologue",
+      "script": "shenci",
+      "background": "hero",
+      "next": "shenci-d-0-1"
+    },
     {
       "id": "shenci-d-0-1",
       "title": "清晨·沈家卧室",

@@ -1,6 +1,46 @@
 {
   "scenes": [
     {
+      "id": "shenci-d-0-0",
+      "title": "开场·两副声音",
+      "sourceId": "0-0",
+      "chapter": "序章 · 清晨与校园",
+      "route": "prologue",
+      "script": "shenci",
+      "background": "hero",
+      "next": "shenci-d-0-1",
+      "blocks": [
+        {
+          "tag": "背景",
+          "lines": [
+            "黑。"
+          ],
+          "background": "hero"
+        },
+        {
+          "tag": "选择",
+          "prompt": "你要用哪一种声音，走进这个清晨？",
+          "lines": [
+            "方言版：母亲的话，仍留着你自己的口气。　新版：所有台词，都换成新配的声音。"
+          ],
+          "options": [
+            {
+              "key": "dialect",
+              "title": "方言版",
+              "detail": "母亲的话仍是你的录音，配乐照原作。",
+              "target": "shenci-d-0-1"
+            },
+            {
+              "key": "new",
+              "title": "新版",
+              "detail": "所有台词换新声，母亲也重录了一版。",
+              "target": "shenci-d-0-1"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "shenci-d-0-1",
       "title": "清晨·沈家卧室",
       "sourceId": "0-1",
@@ -1089,7 +1129,7 @@
       "chapter": "序章 · 清晨与校园",
       "route": "prologue",
       "script": "shenci",
-      "background": "alley",
+      "background": "school-gate-umbrella",
       "blocks": [
         {
           "tag": "背景",

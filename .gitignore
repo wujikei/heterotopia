@@ -11,3 +11,6 @@ __pycache__/
 !.env.example
 .DS_Store
 resources/fonts/LXGWWenKai-Regular.ttf
+异托邦.html
+dist/
+artifacts/portable/

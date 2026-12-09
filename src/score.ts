@@ -1,4 +1,4 @@
-import { motherVoiceEventId, motherVoiceFor } from './motherVoice';
+import { motherVoiceEventId, spokenVoiceFor } from './motherVoice';
 import { isShenci } from './shenci';
 import { SHENCI_STORY } from './story';
 import rawSoundtrack from './data/soundtrack.json';
@@ -609,7 +609,7 @@ export function scoreFrame(sceneId: string, beat: Beat | null): ScoreFrame {
   if (beat.kind === 'ending' && ENDING_EFFECTS[beat.ending]?.length) {
     frame.events.push({ id: `ending:${beat.ending}`, effects: ENDING_EFFECTS[beat.ending]! });
   }
-  const spoken = motherVoiceFor(beat);
+  const spoken = spokenVoiceFor(beat);
   if (spoken) {
     frame.cue = motherVoiceEventId(beat.id);
     frame.events.push({ id: frame.cue, dialogue: true, effects: [{ file: spoken.file, gain: 1 }] });

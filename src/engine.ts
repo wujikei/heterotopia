@@ -9,7 +9,8 @@ import type { OverseasOpeningIdentity } from './overseasIdentity';
 import type { Beat, Campaign, ChoiceBeat, EndingId, GameState, Profile, Scene, TextBeat } from './types';
 
 export { STORY, SCENES, loadStory, isStoryReady } from './story';
-import { compileShenci, isShenci, SHENCI_FORK, SHENCI_START, SHENCI_RETURN_ENDING, shenciAfterEnding, shenciComplete, shenciHasKunlun, shenciHasRoyal, shenciInventory } from './shenci';
+import { compileShenci, isShenci, SHENCI_FORK, SHENCI_RETURN_ENDING, shenciAfterEnding, shenciComplete, shenciHasKunlun, shenciHasRoyal, shenciInventory, shenciStart } from './shenci';
+import { VOICE_PACK_KEY, VOICE_PACK_SCENE } from './voicePack';
 
 export const campaignForScene = (id: string): Campaign => isModern(id) ? 'overseas' : isShenci(id) ? 'shenci' : 'original';
 export const sceneById = (id: string) => (campaignScenes(campaignForScene(id))).find(scene => scene.id === id) ?? SCENES[0];
@@ -228,7 +229,7 @@ export function enterScene(state: GameState, profile: Profile, sceneId: string, 
 }
 
 export function newGame(profile: Profile, overseasIdentity?: OverseasOpeningIdentity): GameState {
-  if (campaignOf(profile) === 'shenci') return enterScene({ version: 1, campaign: 'shenci', scriptRevision: 2, sceneId: SHENCI_START, beatId: '', inventory: [], choices: {}, history: [], cycle: 1 }, profile, SHENCI_START);
+  if (campaignOf(profile) === 'shenci') return enterScene({ version: 1, campaign: 'shenci', scriptRevision: 2, sceneId: shenciStart(), beatId: '', inventory: [], choices: {}, history: [], cycle: 1 }, profile, shenciStart());
   if (campaignOf(profile) === 'overseas') return enterScene({ version: 1, campaign: 'overseas', ...(overseasIdentity ? { overseasIdentity } : {}), sceneId: 'modern-o-0-1', beatId: '', inventory: [], choices: {}, history: [], cycle: 1 }, profile, 'modern-o-0-1');
   return enterScene({ version: 1, sceneId: '0-1', beatId: '', inventory: [], choices: {}, history: [], cycle: 1 }, profile, '0-1');
 }
@@ -282,7 +283,7 @@ export function choose(state: GameState, profile: Profile, optionKey: string): G
   const choiceId = `${beat.id}:${choice.key}`;
   const next = {
     ...state,
-    choices: { ...state.choices, [isModern(state.sceneId) || isShenci(state.sceneId) ? beat.id : state.sceneId === '0-2' ? 'breakfast' : state.sceneId]: choice.key },
+    choices: { ...state.choices, [state.sceneId === VOICE_PACK_SCENE ? VOICE_PACK_KEY : isModern(state.sceneId) || isShenci(state.sceneId) ? beat.id : state.sceneId === '0-2' ? 'breakfast' : state.sceneId]: choice.key },
     history: [...state.history, { id: choiceId, sceneId: state.sceneId, speaker: '选择', text: presentChoiceLabel(choiceId, choice.title), kind: 'choice' as const }],
   };
   if (modernInterlude(state.sceneId) && choice.key === 'return' && state.cycle < 2) {

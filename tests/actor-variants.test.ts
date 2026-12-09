@@ -13,6 +13,7 @@ import { slotPresentation } from '../src/savePresentation';
 
 await loadStory();
 await loadStory('overseas');
+await loadStory('shenci');
 const profile = newProfile();
 function at(sceneId: string, id: string) {
   const scene = SCENES.find(scene => scene.id === sceneId)!;
@@ -62,10 +63,11 @@ test('returning from the alley switches the background at the original paragraph
 
 test('each delivered costume or pose appears on an actual page outside a CG', () => {
   const found = new Set<string>();
-  const scenes = [...SCENES, ...campaignScenes('overseas')];
+  const scenes = [...SCENES, ...campaignScenes('overseas'), ...campaignScenes('shenci')];
   const modernProfile = newProfile('overseas');
+  const shenciProfile = newProfile('shenci');
   for (const scene of scenes) {
-    const beats = compileScene(scene.id, scene.script === 'modern' ? modernProfile : profile, { choices: { breakfast: 'B' }, inventory: ['jadeHead', 'jadeBody', 'jadeTail', 'names'] });
+    const beats = compileScene(scene.id, scene.script === 'modern' ? modernProfile : scene.script === 'shenci' ? shenciProfile : profile, { choices: { breakfast: 'B', 'voice-pack': 'new' }, inventory: ['jadeHead', 'jadeBody', 'jadeTail', 'names'] });
     for (const beat of beats) {
       const actor = actorForBeat(beat, scene, beats);
       if (actor && !cgForBeat(beat, scene.id)) found.add(`${actor.character.key}/${actor.variant}`);

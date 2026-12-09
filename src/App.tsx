@@ -1,4 +1,5 @@
-import { motherVoiceEventId, motherVoiceFor } from './motherVoice';
+import { motherVoiceEventId, spokenVoiceFor } from './motherVoice';
+import { setVoiceLanguage, setVoicePack, voicePack, voicePackOf } from './voicePack';
 import { activateLanguage, getLanguage, loadLanguage, localizeChoice, localizePage, t, tr, useLocale } from './i18n';
 import { AudioButton } from './components/AudioButton';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -236,7 +237,9 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const scene = game ? sceneById(game.sceneId) : SCENES[0];
   const beats = useMemo(() => screen === 'play' && game ? compileScene(game.sceneId, profile, game) : [], [screen, game, profile]);
   const beat = beats.find(item => item.id === game?.beatId) ?? beats[0] ?? null;
-  const motherVoice = motherVoiceFor(beat);
+  setVoiceLanguage(settings.language);
+  setVoicePack(voicePackOf(game?.choices));
+  const motherVoice = spokenVoiceFor(beat);
   const motherEvent = motherVoice && beat ? motherVoiceEventId(beat.id) : undefined;
   const motherSpeaking = !!motherEvent && audioState.dialogue === motherEvent;
   const voicePending = !!motherEvent && audioState.dialoguePending === motherEvent;
@@ -771,7 +774,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
           <div className="dialogue-mist" aria-hidden="true" />
           <div className="dialogue-body">
             {tr(relic && !hidden && !intro && <button className="relic-cue" data-relic={relic.id} onClick={() => { openModal('journal', { keepAuto: true }); setJournalRelic(relic.id); }} aria-label={tr(t("细看{0}", relic.title))}><InkBrush size={15} /><span>{t("物笺 ·")}{' '}{tr(relic.title)}</span><ArrowRight size={13} /></button>)}
-            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && settings.voiceEnabled !== false && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro || voicePending} aria-label={t('重听母亲这句')} aria-busy={voicePending || undefined} onClick={() => sound.replayDialogue(motherEvent, currentSettings.current)}>{t(voicePending ? '正在载入配音…' : '重听配音')}</button>}</div>)}
+            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && settings.voiceEnabled !== false && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro || voicePending} aria-label={t(voicePack() === 'new' ? '重听这句配音' : '重听母亲这句')} aria-busy={voicePending || undefined} onClick={() => sound.replayDialogue(motherEvent, currentSettings.current)}>{t(voicePending ? '正在载入配音…' : '重听配音')}</button>}</div>)}
             <div ref={dialogueScroll} className="dialogue-scroll" tabIndex={scrollingText ? 0 : undefined} role={scrollingText ? 'region' : undefined} aria-label={scrollingText ? t('滚动阅读本页') : undefined}>
               <button className="dialogue-advance" onClick={event => next(event.detail > 0 ? { x: event.clientX, y: event.clientY } : { x: -9999, y: -9999 })} aria-label={tr(typing.done ? '继续' : '立即显示全文')}><p className="dialogue-text" data-testid="dialogue-text" data-beat-id={beat.id} aria-label={text}><span aria-hidden="true">{text.slice(0, typing.count)}</span><span aria-hidden="true" className="unrevealed">{text.slice(typing.count)}</span><span className={`advance-indicator ${typing.done ? 'is-ready' : ''}`} aria-hidden="true" /></p></button>
             </div>
