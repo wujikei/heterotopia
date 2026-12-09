@@ -157,6 +157,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const [confirmHome, setConfirmHome] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const [stamped, setStamped] = useState<string | null>(null);
+  const stampPlayed = useRef(false);
   const [pageVisible, setPageVisible] = useState(() => !document.hidden);
   const [showReadingHint, setShowReadingHint] = useState(() => {
     try { return localStorage.getItem('heterotopia.v1.readingHint') !== 'true'; } catch { return true; }
@@ -490,7 +491,10 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
       setPageVisible(!document.hidden);
       // Background timers can be delayed until focus returns. Never play an
       // old stamp then; the already chosen route may still finish silently.
-      if (document.hidden) { clearTimeout(stampTimer.current); stampTimer.current = 0; }
+      if (document.hidden) {
+        clearTimeout(stampTimer.current); stampTimer.current = 0;
+        if (choiceTimer.current) stampPlayed.current = true;
+      }
     };
     document.addEventListener('visibilitychange', visibility);
     return () => document.removeEventListener('visibilitychange', visibility);
@@ -559,12 +563,18 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     if (stamped || choiceTimer.current || beat?.kind !== 'choice' || !beat.choices.some(choice => choice.key === key && !choice.disabled)) return;
     void sound.unlock(settings);
     if (settings.reducedMotion) { sound.click('stamp'); handleChoice(key); return; }
+    stampPlayed.current = false;
     setStamped(key);
     const selectedBeat = beat.id;
     const request = ++choiceRequest.current;
     choiceTimer.current = window.setTimeout(() => {
       choiceTimer.current = 0;
-      if (request === choiceRequest.current && currentGame.current?.beatId === selectedBeat) handleChoice(key);
+      if (request !== choiceRequest.current || currentGame.current?.beatId !== selectedBeat) return;
+      if (!stampPlayed.current) {
+        stampPlayed.current = true;
+        sound.click('stamp');
+      }
+      handleChoice(key);
     }, 640);
   };
 
@@ -575,7 +585,10 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     const request = choiceRequest.current, selectedBeat = currentGame.current?.beatId;
     stampTimer.current = window.setTimeout(() => {
       stampTimer.current = 0;
-      if (request === choiceRequest.current && currentGame.current?.beatId === selectedBeat) sound.click('stamp');
+      if (request === choiceRequest.current && currentGame.current?.beatId === selectedBeat && !stampPlayed.current) {
+        stampPlayed.current = true;
+        sound.click('stamp');
+      }
     }, 280);
   };
 

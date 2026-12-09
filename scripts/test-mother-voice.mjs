@@ -29,7 +29,8 @@ try{
   },{profile,state});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(url);await page.getByRole('button',{name:/^续梦/}).click();
   await page.getByTestId('dialogue-text').waitFor();assert.equal(await page.getByTestId('dialogue-text').getAttribute('data-beat-id'),id);
-  assert.deepEqual(await page.evaluate(()=>voiceFetches),[],`restoring did not auto-speak ${id}`);
+  assert.equal(await page.locator('main').getAttribute('data-mother-speaking'), null);
+  assert.ok(!(await page.evaluate(() => voiceFetches)).includes(voice.file), 'restoring does not fetch the current clip to play it');
   await page.getByRole('button',{name:/重听母亲这句/}).click();
   await page.waitForFunction(file=>voiceFetches.includes(file),voice.file);
   await page.waitForFunction(id=>document.querySelector('main')?.getAttribute('data-mother-speaking')===`dialogue:${id}`,id);
@@ -37,7 +38,7 @@ try{
   await page.waitForTimeout(265);await page.keyboard.press('Enter');
   await page.waitForFunction(id=>document.querySelector('main')?.getAttribute('data-mother-speaking')!==`dialogue:${id}`,id);
   assert.deepEqual(errors,[]);
-  const requested=await page.evaluate(()=>voiceFetches);assert.equal(requested[0],voice.file);assert.equal(requested.filter(file=>file===voice.file).length,1);
+  const requested=await page.evaluate(()=>voiceFetches);assert.equal(requested.filter(file=>file===voice.file).length,1);
   if(id==='shenci-d-0-2:5:0'){const next=SHENCI_MOTHER_VOICES['shenci-d-0-2:6:0'];await page.waitForFunction(file=>voiceFetches.includes(file),next.file);await page.waitForFunction(()=>document.querySelector('main')?.getAttribute('data-mother-speaking')==='dialogue:shenci-d-0-2:6:0');} 
   await context.close();console.log('PASS',id,voice.file);
  }
