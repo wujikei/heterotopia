@@ -24,7 +24,7 @@ import { locationForBeat } from './scenePresentation';
 import { presentChapterTitle, presentSceneTitle } from './editorial';
 import { cgForBeat } from './data/cgs';
 import { MODERN_BLACKOUTS } from './data/modernStaging';
-import { prefetchWhenIdle, preloadImage } from './preload';
+import { prefetchOrdered, preloadImage } from './preload';
 import { afterFirstScreen } from './idle';
 import { warmReadingFonts } from './fonts';
 import { isSceneReady, isStoryReady, loadSceneStory, loadStory } from './story';
@@ -355,24 +355,45 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     const urgent = [preloadImage(asset(overseasArt(urgentArt?.file ?? current[position].background, tone)), 'high')];
     if (activeActor) urgent.push(preloadImage(asset(portraitCandidatesForActor(activeActor, tone)[0]), 'high'));
     let cancelled = false;
-    let stopIdle: (() => void) | undefined;
-    // Fetch ahead in reading order without competing with the visible scene.
+    let stopQueue: (() => void) | undefined;
+    // Reading order matters more than category: the next three beats are what
+    // the reader can reach in a second, so their backdrop and face go first,
+    // then the scene's remaining looks, then the scene after this one.
+    const near: string[] = [];
+    const far: string[] = [];
+    const queued = new Set<string>();
+    const schedule = (list: string[], url: string) => {
+      if (queued.has(url)) return;
+      queued.add(url);
+      list.push(url);
+    };
+    for (const [items, location, from] of [[current, scene, position], [upcoming, next, 0]] as const) {
+      if (!location) continue;
+      items.slice(from).forEach((item, offset) => {
+        const list = offset < 3 ? near : far;
+        const art = cgForBeat(item, location.id);
+        schedule(list, asset(overseasArt(art?.file ?? item.background, tone)));
+        const actor = settings.showSprites && !art ? actorForBeat(item, location, items) : undefined;
+        if (actor) schedule(list, asset(portraitCandidatesForActor(actor, tone)[0]));
+      });
+    }
+    // Fetch the rest in reading order without competing with the visible scene.
     void Promise.allSettled(urgent).then(() => {
       if (cancelled) return;
-      const images = new Set<string>();
-      for (const [items, location, from] of [[current, scene, position], [upcoming, next, 0]] as const) {
-        if (!location) continue;
-        for (const item of items.slice(from)) {
-          const art = cgForBeat(item, location.id);
-          images.add(asset(overseasArt(art?.file ?? item.background, tone)));
-          const actor = settings.showSprites && !art ? actorForBeat(item, location, items) : undefined;
-          if (actor) images.add(asset(portraitCandidatesForActor(actor, tone)[0]));
-        }
-      }
-      stopIdle = prefetchWhenIdle([...images]);
+      stopQueue = prefetchOrdered([...near, ...far], 4);
     });
-    return () => { cancelled = true; stopIdle?.(); };
+    return () => { cancelled = true; stopQueue?.(); };
   }, [game?.sceneId, game?.cycle, screen, scene, settings.lightweight, settings.showSprites, campaign, tone, storyReady]);
+
+  // Warm the next spoken lines while the current one is still on screen.
+  useEffect(() => {
+    if (screen !== 'play' || !beat || !beats.length) return;
+    const position = Math.max(0, beats.findIndex(item => item.id === beat.id));
+    const lines = beats.slice(position, position + 3)
+      .map(item => spokenVoiceFor(item)?.file)
+      .filter((file): file is string => !!file);
+    sound.warmDialogue(lines);
+  }, [beat?.id, beats, screen, settings.muted, settings.voiceEnabled]);
 
   useEffect(() => {
     if (!intro) return;

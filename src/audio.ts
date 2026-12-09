@@ -552,6 +552,22 @@ export class Soundscape {
     void this.buffer(`sfx-${UI_EFFECTS[kind].id}.mp3`).catch(() => {});
   }
 
+  /**
+   * Fetch and decode the lines the reader is about to hear. A spoken line is
+   * short, but waiting for its round trip at the moment the page turns reads as
+   * lag; doing it while the previous line is still on screen does not.
+   */
+  warmDialogue(files: string[]): void {
+    if (!this.context || !this.activated || document.hidden) return;
+    if (this.settings?.muted || this.settings?.voiceEnabled === false) return;
+    if (this.options.blocked || this.options.skipping) return;
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    for (const file of files.slice(0, 3)) {
+      if (!file || this.cache.has(file) || this.loading.has(file)) continue;
+      void this.buffer(file).catch(() => {});
+    }
+  }
+
   click(kind: UiSoundKind = 'page'): void {
     if (!this.activated || this.settings?.muted || !this.settings?.sfxVolume || document.hidden || this.options.skipping) return;
     const now = performance.now();

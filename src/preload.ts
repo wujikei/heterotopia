@@ -69,27 +69,24 @@ export function isDecoded(url: string): boolean {
   return !!entry && !entry.pending;
 }
 
-/** Serial background work: one image at a time, yielding before every request. */
-export function prefetchWhenIdle(urls: string[]): () => void {
+/**
+ * Fetch ahead in the given order with a few requests in flight. One-at-a-time
+ * queuing leaves the network idle between round trips, which is what a reader
+ * feels as a face arriving late; the cap keeps the visible frame's own request
+ * in front of the queue.
+ */
+export function prefetchOrdered(urls: string[], concurrency = 4): () => void {
   if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return () => {};
   let cancelled = false;
-  let idle = 0;
-  let timer = 0;
   let index = 0;
-  const next = () => {
-    if (cancelled || index >= urls.length) return;
-    const load = () => {
-      if (cancelled) return;
+  let active = 0;
+  const pump = () => {
+    while (!cancelled && active < concurrency && index < urls.length) {
       const url = urls[index++];
-      void preloadImage(url, 'low').catch(() => {}).then(next);
-    };
-    if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(load, { timeout: 4000 });
-    else timer = window.setTimeout(load, 2000);
+      active += 1;
+      void preloadImage(url, 'low').catch(() => {}).finally(() => { active -= 1; pump(); });
+    }
   };
-  next();
-  return () => {
-    cancelled = true;
-    if (idle) window.cancelIdleCallback(idle);
-    clearTimeout(timer);
-  };
+  pump();
+  return () => { cancelled = true; };
 }

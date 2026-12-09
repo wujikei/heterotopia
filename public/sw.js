@@ -3,8 +3,13 @@
 const SCOPE = new URL(self.registration.scope);
 const PREFIX = `heterotopia-${encodeURIComponent(SCOPE.pathname)}-`;
 const CACHE = `${PREFIX}${BUILD_VERSION}`;
+// Art and audio are large, change only when the media itself changes, and are
+// what a returning reader waits for most. Their own version key lets a code-only
+// release keep them on the reader's disk instead of refetching a whole gallery.
+const MEDIA_CACHE = `${PREFIX}media-${MEDIA_VERSION}`;
 const INDEX = new URL('index.html', SCOPE).href;
 const absolute = path => new URL(path, SCOPE).href;
+const isMedia = path => /^\/(?:audio|art|art-original)\//.test(path);
 
 async function store(cache, request, response) {
   const bytes = await response.arrayBuffer();
@@ -42,7 +47,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
-    const keys = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE);
+    const keys = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE && key !== MEDIA_CACHE);
     // One preceding generation protects old tabs' dynamically imported chunks.
     await Promise.all(keys.slice(0, -1).map(key => caches.delete(key)));
     await self.registration.navigationPreload?.enable().catch(() => {});
@@ -56,7 +61,7 @@ self.addEventListener('message', event => {
     const url = new URL(event.data.url, SCOPE);
     const relative = url.pathname.slice(SCOPE.pathname.length);
     if (url.origin !== SCOPE.origin || !/^(?:art\/(?:hero|modern-sunset)\.(?:avif|webp)|art-original\/(?:hero|modern-sunset)\.(?:png|webp))$/.test(relative)) return;
-    const cache = await caches.open(CACHE);
+    const cache = await caches.open(MEDIA_CACHE);
     if (await cache.match(url.href)) return;
     const response = await fetch(url.href);
     if (response.status === 200) await cache.put(url.href, response);
@@ -92,9 +97,9 @@ async function navigation(event) {
 }
 
 async function cachedAsset(request, event) {
-  const cache = await caches.open(CACHE);
-  let response = await cache.match(request, { ignoreSearch: true });
   const path = new URL(request.url).pathname;
+  const cache = await caches.open(isMedia(path) ? MEDIA_CACHE : CACHE);
+  let response = await cache.match(request, { ignoreSearch: true });
   if (!response && path.includes('/assets/')) {
     for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE)) {
       response = await (await caches.open(key)).match(request, { ignoreSearch: true });
