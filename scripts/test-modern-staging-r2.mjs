@@ -50,7 +50,7 @@ try {
       throw new Error(`${label} ${viewport.width}×${viewport.height} expected ${art}. ${JSON.stringify(current)}`, { cause: error });
     });
    const hint=page.getByRole('button',{name:'知道了',exact:true});if(await hint.isVisible())await hint.click();
-   const notice=page.getByRole('button',{name:'关闭提示',exact:true});if(await notice.isVisible())await notice.click();
+   await page.evaluate(() => document.querySelector('.toast button')?.click());
    await page.waitForTimeout(650);
    assert.equal(await page.getByTestId('dialogue-text').getAttribute('aria-label'),expected.text);
    const geometry=await page.locator('.scene-image--current').evaluate(el=>{

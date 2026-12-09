@@ -68,6 +68,10 @@ try {
   const overseasTitle = new URL('art-original/modern-sunset.webp', base).href;
   await waitForAsync(async url => !!await caches.match(url), overseasTitle);
   assert.ok(!hits.some(file => /^(?:art|art-original)\/hero\./.test(file)), 'Only the selected title image should warm');
+  assert.ok(!hits.some(file => /^assets\/(?:modern-story|shenci-story|englishPack|story)-/.test(file)),
+    'An idle title must not prefetch the full plot or unrelated languages');
+  assert.ok(!hits.some(file => /^fonts\/story-(?:serif-(?:regular|semibold)|hand-regular|japanese)\.woff2$/.test(file)),
+    'Service worker installation must not fetch body fonts');
   await context.setOffline(true);
   await page.reload();
   await page.waitForFunction(url => document.querySelector('.scene-image--current')?.style.backgroundImage.includes(url), overseasTitle);

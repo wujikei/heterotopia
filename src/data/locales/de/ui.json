@@ -1046,5 +1046,8 @@
   "此语言用于界面，正文提供中文和英语。": "Der Erzähltext ist auf Chinesisch und Englisch verfügbar.",
   " · {0} 节": " · Abschnitte: {0}",
   "本节 · {0}": "Abschnitt · {0}",
-  "V6 归档阅读": "V6-Archiv"
+  "V6 归档阅读": "V6-Archiv",
+  "播放当前语言已有的配音，音量跟随音效。": "Spielt verfügbare Stimmen in der gewählten Sprache ab. Es gilt die Effektlautstärke.",
+  "已全部解锁": "Alle Einträge freigeschaltet",
+  "未能全部解锁，请检查网络或存储后重试。": "Nicht alles konnte freigeschaltet werden. Prüfe die Verbindung oder den Speicher und versuche es erneut."
 }

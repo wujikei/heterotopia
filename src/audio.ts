@@ -14,7 +14,7 @@ export interface AudioState {
   dialogue?: string; dialoguePending?: string;
 }
 interface DirectOptions { suppressEffects?: boolean; discontinuous?: boolean; blocked?: boolean; dimmed?: boolean; skipping?: boolean }
-type DialogueRequest = { id: string; timeout: number; voice?: Voice };
+type DialogueRequest = { id: string; timeout: number; controller: AbortController; voice?: Voice };
 
 // Site-owned files, or embedded data URLs in the offline edition. Inference
 // services are never contacted while the game is running.
@@ -28,14 +28,16 @@ export class Soundscape {
   private options: DirectOptions = {};
   private musicVoice?: Voice;
   private musicTarget?: MusicId | null;
-  private musicRequest = 0;
+  private musicLoad?: AbortController;
   private ambience = new Map<AmbienceId, Voice>();
   private ambienceTargets = new Map<AmbienceId, number>();
-  private ambienceRequests = new Map<AmbienceId, number>();
-  private serial = 0;
+  private ambienceRequests = new Map<AmbienceId, AbortController>();
   private active = new Set<Voice>();
   private cache = new Map<string, { buffer: AudioBuffer; bytes: number; used: number }>();
-  private loading = new Map<string, Promise<AudioBuffer>>();
+  private loading = new Map<string, { promise: Promise<AudioBuffer>; signal?: AbortSignal }>();
+  private deferredPlayback = false;
+  private warmFiles: string[] = [];
+  private warming = false;
   private cacheClock = 0;
   private seen = new Set<string>();
   private pendingEvents = new Set<string>();
@@ -79,8 +81,8 @@ export class Soundscape {
     if (this.context?.state === 'running' && !document.hidden) this.sync();
   };
 
-  /** Also safe on page load: a blocked resume is left to the next real gesture. */
-  async unlock(settings: Settings): Promise<void> {
+  async unlock(settings: Settings, deferPlayback = false): Promise<void> {
+    if (deferPlayback) this.deferredPlayback = true;
     this.update(settings);
     if (settings.muted) return;
     if (!this.activated) {
@@ -142,11 +144,22 @@ export class Soundscape {
     this.publishPlayback();
   }
 
+  resumePlayback(): void {
+    this.deferredPlayback = false;
+    this.sync();
+  }
+
   direct(frame: ScoreFrame, options: DirectOptions = {}): void {
+    this.deferredPlayback = false;
     const previous = this.frame;
     const sceneChanged = frame.scene !== previous.scene;
     const cueChanged = frame.cue !== previous.cue;
+    const dialogue = previous.events.find(event => event.dialogue);
+    const upcomingDialogue = frame.events.find(event => event.dialogue);
+    const dialogueChanged = dialogue?.effects[0]?.file !== upcomingDialogue?.effects[0]?.file;
     if (sceneChanged || cueChanged || options.discontinuous || options.skipping || options.blocked && !this.options.blocked) this.cancelEvents();
+    else if (dialogueChanged && dialogue) this.stopDialogue();
+    if (dialogueChanged && upcomingDialogue) this.seen.delete(upcomingDialogue.id);
     if (sceneChanged || options.discontinuous) { this.seen.clear(); this.eventStarts.clear(); }
     this.frame = frame; this.options = options;
     this.publish({ sceneTrack: frame.music });
@@ -160,13 +173,14 @@ export class Soundscape {
   }
 
   private sync(): void {
-    if (!this.settings || !this.activated || document.hidden || !this.context && !this.mediaSupported) return;
+    if (this.deferredPlayback || !this.settings || !this.activated || document.hidden || !this.context && !this.mediaSupported) return;
     if (this.context && this.context.state !== 'running') { this.publishPlayback(); return; }
     // Fast-forward keeps one bed and does not fetch every passing cue.
     if (!this.options.skipping || this.previewId) { this.syncMusic(); this.syncAmbience(); }
     if (this.settings.muted || this.options.skipping || this.previewId || document.hidden) return;
-    if (this.context && this.settings.musicVolume && this.frame.prepareMusic) {
-      void this.buffer(trackById(this.frame.prepareMusic).file).catch(() => {});
+    if (this.context && this.settings.musicVolume && this.frame.prepareMusic &&
+        !this.state.dialoguePending && this.musicVoice?.key === this.musicChoice()) {
+      void this.buffer(trackById(this.frame.prepareMusic).file, 'low').catch(() => {});
     }
     if (this.context && this.settings.sfxVolume) {
       for (const id of this.frame.prepareEffects ?? []) void this.buffer(`sfx-${id}.mp3`).catch(() => {});
@@ -207,7 +221,7 @@ export class Soundscape {
 
   private releaseMusic(desired: MusicId | null, seconds: number): void {
     if (this.musicTarget !== desired) {
-      ++this.musicRequest;
+      this.musicLoad?.abort();
       this.musicTarget = undefined;
       this.publish({ loading: false, loadingTrack: null });
     }
@@ -220,11 +234,11 @@ export class Soundscape {
   }
 
   private syncMusic(): void {
-    const desired = this.musicChoice();
+    const desired = this.settings?.musicVolume ? this.musicChoice() : null;
     const gain = this.musicGain();
     const transition = this.previewId ? .7 : this.frame.transition;
     if (this.musicVoice?.key === desired) {
-      if (this.musicTarget !== desired) ++this.musicRequest;
+      if (this.musicTarget !== desired) this.musicLoad?.abort();
       this.musicTarget = desired;
       const fade = this.previewId ? Math.max(1, transition) : this.frame.musicFade ?? (this.frame.events.some(event => event.dialogue) ? .20 : Math.max(1, transition));
       if (this.musicVoice.level !== gain) this.fade(this.musicVoice, gain, fade);
@@ -233,7 +247,7 @@ export class Soundscape {
       return;
     }
     if (this.musicTarget === desired) return;
-    const token = ++this.musicRequest;
+    this.musicLoad?.abort();
     this.musicTarget = desired;
     if (!desired) {
       if (this.musicVoice) this.retire(this.musicVoice, this.previewId ? .45 : transition);
@@ -246,13 +260,14 @@ export class Soundscape {
     const track = trackById(desired);
     const offset = this.previewId === desired ? this.previewOffset : this.resumePosition?.id === desired ? this.resumePosition.offset : 0;
     this.resumePosition = null;
-    void this.makeVoice(track.file, 'music', desired, true, offset, () => token === this.musicRequest, undefined, track.seconds)
+    const load = this.musicLoad = new AbortController();
+    void this.makeVoice(track.file, 'music', desired, true, offset, () => !load.signal.aborted, undefined, track.seconds, 0, load.signal)
       .then(voice => {
         if (!voice) {
-          if (token === this.musicRequest) { this.musicTarget = undefined; this.publish({ loading: false, loadingTrack: null }); this.publishPlayback(); }
+          if (!load.signal.aborted) { this.musicTarget = undefined; this.publish({ loading: false, loadingTrack: null }); this.publishPlayback(); }
           return;
         }
-        if (token !== this.musicRequest) { this.cleanup(voice); return; }
+        if (load.signal.aborted) { this.cleanup(voice); return; }
         const previous = this.musicVoice;
         this.musicVoice = voice;
         this.fade(voice, this.musicGain(), transition < .3 ? 2.8 : Math.max(1.2, transition));
@@ -262,7 +277,7 @@ export class Soundscape {
         this.publishPlayback();
         this.trimCache();
       }).catch(() => {
-        if (token !== this.musicRequest) return;
+        if (load.signal.aborted) return;
         this.musicTarget = undefined;
         this.publish({ loading: false, loadingTrack: null, error: '这首曲子暂时未能载入，点击播放可重试。' });
         this.publishPlayback();
@@ -270,7 +285,7 @@ export class Soundscape {
   }
 
   private syncAmbience(): void {
-    const wanted = this.previewId ? [] : this.frame.ambience;
+    const wanted = this.previewId || !this.settings?.ambienceVolume ? [] : this.frame.ambience;
     const fade = this.previewId ? undefined : this.frame.ambienceFade ?? (this.frame.events.some(event => event.dialogue) ? .20 : undefined);
     const mix = (this.options.dimmed ? .65 : 1) * (this.state.dialogue ? .62 : 1);
     this.ambienceTargets = new Map(wanted);
@@ -278,45 +293,55 @@ export class Soundscape {
       if (this.ambienceTargets.has(id)) continue;
       this.retire(voice, fade ?? 2.6); this.ambience.delete(id);
     }
-    for (const id of this.ambienceRequests.keys()) if (!this.ambienceTargets.has(id)) this.ambienceRequests.delete(id);
+    for (const [id, load] of this.ambienceRequests) if (!this.ambienceTargets.has(id)) {
+      load.abort();
+      this.ambienceRequests.delete(id);
+    }
     for (const [id, level] of wanted) {
       const gain = level * mix;
       const existing = this.ambience.get(id);
       if (existing) { if (existing.level !== gain) this.fade(existing, gain, fade ?? 2.8); continue; }
       if (this.ambienceRequests.has(id) || this.settings?.muted) continue;
-      const token = ++this.serial;
-      this.ambienceRequests.set(id, token);
-      const guard = () => this.ambienceRequests.get(id) === token && this.ambienceTargets.has(id);
-      void this.makeVoice(`amb-${id}.mp3`, 'ambience', id, true, 0, guard, undefined, 24).then(voice => {
-        if (!voice) { if (this.ambienceRequests.get(id) === token) this.ambienceRequests.delete(id); return; }
+      const load = new AbortController();
+      this.ambienceRequests.set(id, load);
+      const guard = () => !load.signal.aborted && this.ambienceTargets.has(id);
+      void this.makeVoice(`amb-${id}.mp3`, 'ambience', id, true, 0, guard, undefined, 24, 0, load.signal).then(voice => {
+        if (!guard()) { if (voice) this.cleanup(voice); return; }
+        if (!voice) { this.ambienceRequests.delete(id); return; }
         this.ambienceRequests.delete(id);
         this.ambience.set(id, voice);
         const liveMix = (this.options.dimmed ? .65 : 1) * (this.state.dialogue ? .62 : 1);
         this.fade(voice, (this.ambienceTargets.get(id) ?? 0) * liveMix, this.frame.ambienceFade ?? 3.2);
         this.trimCache();
-      }).catch(() => { if (this.ambienceRequests.get(id) === token) this.ambienceRequests.delete(id); });
+      }).catch(() => { if (this.ambienceRequests.get(id) === load) this.ambienceRequests.delete(id); });
     }
   }
 
-  private async buffer(file: string): Promise<AudioBuffer> {
+  private async buffer(file: string, priority: RequestPriority = 'auto', signal?: AbortSignal): Promise<AudioBuffer> {
     const cached = this.cache.get(file);
     if (cached) { cached.used = ++this.cacheClock; return cached.buffer; }
     const pending = this.loading.get(file);
-    if (pending) return pending;
-    const task = (async () => {
+    if (pending && !pending.signal?.aborted) return pending.promise;
+    const task: Promise<AudioBuffer> = (async () => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), 25_000);
+      const requestSignal = signal ? AbortSignal.any([controller.signal, signal]) : controller.signal;
       try {
-        const response = await fetch(audioAsset(file), { signal: controller.signal });
+        const response = await fetch(audioAsset(file), { signal: requestSignal, priority });
         if (!response.ok) throw new Error('Audio unavailable');
         const bytes = await response.arrayBuffer();
+        requestSignal.throwIfAborted();
         const buffer = await this.context!.decodeAudioData(bytes);
+        requestSignal.throwIfAborted();
         this.cache.set(file, { buffer, bytes: buffer.length * buffer.numberOfChannels * 4, used: ++this.cacheClock });
         this.trimCache();
         return buffer;
-      } finally { clearTimeout(timeout); this.loading.delete(file); }
+      } finally {
+        clearTimeout(timeout);
+        if (this.loading.get(file)?.signal === signal) this.loading.delete(file);
+      }
     })();
-    this.loading.set(file, task);
+    this.loading.set(file, { promise: task, signal });
     return task;
   }
 
@@ -332,10 +357,10 @@ export class Soundscape {
   }
 
   private async makeVoice(file: string, bus: Bus, key: string, loop: boolean, offset: number,
-                          guard: () => boolean, start?: number, loopSeconds?: number, pan = 0): Promise<Voice | undefined> {
+                          guard: () => boolean, start?: number, loopSeconds?: number, pan = 0, signal?: AbortSignal): Promise<Voice | undefined> {
     if (!guard()) return;
     if (this.context && this.buses) {
-      const buffer = await this.buffer(file);
+      const buffer = await this.buffer(file, bus === 'sfx' && signal ? 'high' : 'low', signal);
       if (!guard() || this.context.state === 'closed') return;
       const source = this.context.createBufferSource(); source.buffer = buffer; source.loop = loop;
       const seconds = Math.min(loopSeconds ?? buffer.duration, buffer.duration);
@@ -469,10 +494,10 @@ export class Soundscape {
     for (const voice of this.active) if (voice.media) voice.media.volume = Math.min(1, Math.max(0, Number(voice.media.dataset.level ?? voice.level) * this.busLevel(voice.bus) * .88));
   }
 
-  private async effect(effect: Effect, origin: number, guard: () => boolean, event?: string): Promise<Voice | undefined> {
+  private async effect(effect: Effect, origin: number, guard: () => boolean, event?: string, signal?: AbortSignal): Promise<Voice | undefined> {
     try {
       const file = effect.file ?? `sfx-${effect.id}.mp3`;
-      const voice = await this.makeVoice(file, 'sfx', effect.id ?? file, false, 0, guard, origin + (effect.at ?? 0), undefined, effect.pan ?? 0);
+      const voice = await this.makeVoice(file, 'sfx', effect.id ?? file, false, 0, guard, origin + (effect.at ?? 0), undefined, effect.pan ?? 0, signal);
       if (!voice) return;
       voice.event = event;
       this.fade(voice, effect.gain ?? .65, .012);
@@ -494,14 +519,14 @@ export class Soundscape {
     this.seen.add(event.id);
     if (!this.settings?.sfxVolume || this.settings.voiceEnabled === false) return;
     this.stopDialogue();
-    const request: DialogueRequest = { id: event.id, timeout: 0 };
+    const request: DialogueRequest = { id: event.id, timeout: 0, controller: new AbortController() };
     this.dialogueRequest = request;
     this.publish({ dialoguePending: event.id });
     request.timeout = window.setTimeout(() => {
       if (this.dialogueRequest === request) this.finishDialogue();
     }, 5000);
     const current = () => this.dialogueRequest === request && !document.hidden;
-    void this.effect(event.effects[0], this.clock() + (fromGesture ? 0 : .06), current, event.id).then(voice => {
+    void this.effect(event.effects[0], this.clock() + (fromGesture ? 0 : .06), current, event.id, request.controller.signal).then(voice => {
       if (!current()) {
         if (voice) this.retire(voice, .045);
         return;
@@ -523,6 +548,7 @@ export class Soundscape {
     const request = this.dialogueRequest;
     if (!request) return;
     this.dialogueRequest = undefined;
+    request.controller.abort();
     clearTimeout(request.timeout);
     this.publish({ dialogue: undefined, dialoguePending: undefined });
     if (request.voice && !request.voice.stopped) this.retire(request.voice, .045);
@@ -549,23 +575,25 @@ export class Soundscape {
   /** Warm a timed UI accent while its control is visible, before the gesture. */
   prepareUi(kind: UiSoundKind): void {
     if (!this.activated || !this.context || this.settings?.muted || !this.settings?.sfxVolume || document.hidden) return;
-    void this.buffer(`sfx-${UI_EFFECTS[kind].id}.mp3`).catch(() => {});
+    void this.buffer(`sfx-${UI_EFFECTS[kind].id}.mp3`, 'low').catch(() => {});
   }
 
-  /**
-   * Fetch and decode the lines the reader is about to hear. A spoken line is
-   * short, but waiting for its round trip at the moment the page turns reads as
-   * lag; doing it while the previous line is still on screen does not.
-   */
   warmDialogue(files: string[]): void {
-    if (!this.context || !this.activated || document.hidden) return;
-    if (this.settings?.muted || this.settings?.voiceEnabled === false) return;
-    if (this.options.blocked || this.options.skipping) return;
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    for (const file of files.slice(0, 3)) {
-      if (!file || this.cache.has(file) || this.loading.has(file)) continue;
-      void this.buffer(file).catch(() => {});
-    }
+    this.warmFiles = [...new Set(files)].slice(0, 2);
+    this.warmNextDialogue();
+  }
+
+  private warmNextDialogue(): void {
+    if (this.warming || !this.warmFiles.length || this.context?.state !== 'running' || document.hidden ||
+        this.settings?.muted || !this.settings?.sfxVolume || this.settings.voiceEnabled === false ||
+        this.options.skipping || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const file = this.warmFiles.shift()!;
+    if (this.cache.has(file) || this.loading.has(file)) { this.warmNextDialogue(); return; }
+    this.warming = true;
+    void this.buffer(file, 'high').catch(() => {}).finally(() => {
+      this.warming = false;
+      this.warmNextDialogue();
+    });
   }
 
   click(kind: UiSoundKind = 'page'): void {
@@ -597,7 +625,7 @@ export class Soundscape {
     const paused = this.previewId === id && this.previewPaused;
     this.previewOffset = Math.max(0, Math.min(seconds, trackById(id).seconds - .01));
     this.previewId = id; this.previewPaused = paused;
-    ++this.musicRequest; this.musicTarget = undefined;
+    this.musicLoad?.abort(); this.musicTarget = undefined;
     if (this.musicVoice) this.cleanup(this.musicVoice);
     this.publish({ preview: id, previewPaused: paused, loading: false, loadingTrack: null });
     this.sync();
@@ -635,8 +663,11 @@ export class Soundscape {
   };
 
   dispose(): void {
+    this.warmFiles = [];
     this.stopDialogue();
-    ++this.musicRequest; ++this.cueGeneration; ++this.uiRequest; this.ambienceRequests.clear();
+    this.musicLoad?.abort();
+    for (const load of this.ambienceRequests.values()) load.abort();
+    ++this.cueGeneration; ++this.uiRequest; this.ambienceRequests.clear();
     document.removeEventListener('visibilitychange', this.visibility);
     for (const voice of this.active) this.cleanup(voice);
     this.active.clear(); this.cache.clear(); this.loading.clear();

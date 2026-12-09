@@ -28,13 +28,17 @@ self.addEventListener('install', event => {
       const queue = [...PRECACHE_URLS];
       const fill = async () => {
         while (queue.length) {
-          const request = new Request(absolute(queue.shift()), { cache: 'no-store' });
-          const requestUrl = new URL(request.url);
-          // Separate background font fetches from an in-flight font loader.
-          if (requestUrl.pathname.includes('/fonts/')) requestUrl.searchParams.set('cache-version', BUILD_VERSION);
-          const response = await fetch(new Request(requestUrl, { cache: 'no-store', signal: AbortSignal.timeout(20000) }));
-          if (!response.ok) throw new Error(`Precache failed: ${request.url}`);
-          await store(cache, request, response);
+          const path = queue.shift();
+          const request = new Request(absolute(path));
+          const font = path.startsWith('fonts/');
+          const response = await fetch(request, {
+            cache: path === 'index.html' || font ? 'no-cache' : 'default',
+            priority: 'low',
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw new Error('Precache failed: ' + request.url);
+          if (font) await store(cache, request, response);
+          else await cache.put(request, response);
         }
       };
       await Promise.all([fill(), fill()]);
@@ -48,8 +52,10 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE && key !== MEDIA_CACHE);
-    // One preceding generation protects old tabs' dynamically imported chunks.
-    await Promise.all(keys.slice(0, -1).map(key => caches.delete(key)));
+    const oldMedia = keys.filter(key => key.startsWith(PREFIX + 'media-'));
+    const oldBuilds = keys.filter(key => !key.startsWith(PREFIX + 'media-'));
+    // One preceding build keeps already-visited chunks available to old tabs.
+    await Promise.all([...oldMedia, ...oldBuilds.slice(0, -1)].map(key => caches.delete(key)));
     await self.registration.navigationPreload?.enable().catch(() => {});
     await self.clients.claim();
   })());
@@ -102,7 +108,7 @@ async function cachedAsset(request, event) {
   const cache = await caches.open(isMedia(relative) ? MEDIA_CACHE : CACHE);
   let response = await cache.match(request, { ignoreSearch: true });
   if (!response && path.includes('/assets/')) {
-    for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE && key !== MEDIA_CACHE)) {
+    for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE && !key.startsWith(PREFIX + 'media-'))) {
       response = await (await caches.open(key)).match(request, { ignoreSearch: true });
       if (response) break;
     }

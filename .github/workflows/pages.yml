@@ -43,6 +43,9 @@ jobs:
           VN_TEST_TIMINGS: record
         run: |
           npm run test:audio
+          npm run test:loading
+          node scripts/with-preview.mjs scripts/test-voice-language.mjs
+          node scripts/with-preview.mjs scripts/test-voice-pack.mjs
           npm run test:interactions
           npm run test:sprites
           npm run test:actor-variants

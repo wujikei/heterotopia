@@ -51,6 +51,7 @@ test('both starting routes end at both real modern returns, inventory resets, ho
       saw.add(s.sceneId);
       p=recordProgress(s,p);
       const b=currentBeat(s,p);
+      if (s.cycle > 1) assert.equal(s.choices['voice-pack'], 'new');
       if (s.sceneId===id('d-1-13')) {
         if(s.cycle===1)firstCycleInventory=s.inventory.join();
         else assert.equal(s.inventory.join(),firstCycleInventory);
@@ -62,7 +63,7 @@ test('both starting routes end at both real modern returns, inventory resets, ho
       }
       if(b.kind==='choice') {
         if(s.sceneId===id('d-1-13') && s.cycle===2) assert.ok(b.choices.find(o=>o.key===first)?.disabled);
-        s=choose(s,p,s.sceneId===id('d-1-13') && s.cycle===1 ? first : b.choices.find(o=>!o.disabled)!.key);
+        s=choose(s,p,s.sceneId===id('d-0-0') ? 'new' : s.sceneId===id('d-1-13') && s.cycle===1 ? first : b.choices.find(o=>!o.disabled)!.key);
       } else s=advance(s,p);
       if(i===8999)assert.fail(`no ending: ${s.beatId}`);
     }

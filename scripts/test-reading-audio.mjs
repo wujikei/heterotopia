@@ -74,26 +74,31 @@ try {
     results.push({ check: 'short sentence advances after its reading pause', elapsedMs: Math.round(elapsed), timingGate: !recordTimings });
     await context.close();
   }
-  for (const autoAfterChoice of [true, false]) {
+  for (const [autoAfterChoice, delayedStamp] of [[true, false], [false, false], [true, true]]) {
     const { context, page } = await open(beforeChoice, { autoAfterChoice, reducedMotion: false, muted: false });
     await page.getByRole('button', { name: '自动', exact: true }).click();
     await page.locator('.dialogue-advance').click();
     await page.locator('.choice-option').first().waitFor();
     const hasWebAudio = await page.evaluate(() => !!(window.AudioContext ?? window.webkitAudioContext));
     if (hasWebAudio) await page.waitForFunction(() => window.__readingAudioProbe.decoded.includes('sfx-wood-latch.mp3'));
+    if (delayedStamp) await page.addStyleTag({ content: '.choice-stamp { animation-delay: 1.5s !important; }' });
     await page.locator('.choice-option').first().click();
     await page.waitForFunction(id => JSON.parse(localStorage.getItem('heterotopia.v1.autosave')).beatId !== id, breakfastBeats.find(item => item.kind === 'choice').id);
     const auto = page.getByRole('button', { name: '自动', exact: true });
     assert.equal(await auto.getAttribute('aria-pressed'), String(autoAfterChoice));
     if (hasWebAudio) {
+      await page.waitForFunction(() => {
+        const trace = window.__readingAudioProbe;
+        return trace.sources.some(item => item.file === 'sfx-wood-latch.mp3' && item.at >= trace.stampStarted);
+      });
       const timing = await page.evaluate(() => {
         const trace = window.__readingAudioProbe;
         const stamps = trace.sources.filter(item => item.file === 'sfx-wood-latch.mp3' && item.at >= trace.stampStarted);
         return { count: stamps.length, elapsed: stamps[0]?.at - trace.stampStarted };
       });
       assert.equal(timing.count, 1, 'One choice must produce one stamp, without a second choice click');
-      if (!recordTimings) assert.ok(timing.elapsed >= 250 && timing.elapsed <= 320, `Stamp onset is ${timing.elapsed}ms from its animation`);
-      results.push({ check: 'decoded stamp starts near the animation contact, once', autoAfterChoice, onsetMs: Math.round(timing.elapsed), timingGate: !recordTimings });
+      if (!recordTimings && !delayedStamp) assert.ok(timing.elapsed >= 250 && timing.elapsed <= 320, `Stamp onset is ${timing.elapsed}ms from its animation`);
+      results.push({ check: delayedStamp ? 'a delayed animation still stamps once before proceeding' : 'decoded stamp starts near the animation contact, once', autoAfterChoice, onsetMs: delayedStamp ? undefined : Math.round(timing.elapsed), timingGate: !recordTimings && !delayedStamp });
     }
     results.push({ check: 'choice respects auto-after-choice setting', autoAfterChoice, beatId: await savedBeat(page), passed: true });
     await context.close();

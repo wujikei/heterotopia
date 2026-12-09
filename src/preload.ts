@@ -69,24 +69,21 @@ export function isDecoded(url: string): boolean {
   return !!entry && !entry.pending;
 }
 
-/**
- * Fetch ahead in the given order with a few requests in flight. One-at-a-time
- * queuing leaves the network idle between round trips, which is what a reader
- * feels as a face arriving late; the cap keeps the visible frame's own request
- * in front of the queue.
- */
-export function prefetchOrdered(urls: string[], concurrency = 4): () => void {
+let speculativeLoad: Promise<string> | undefined;
+
+export function prefetchOrdered(urls: string[]): () => void {
   if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return () => {};
   let cancelled = false;
-  let index = 0;
-  let active = 0;
-  const pump = () => {
-    while (!cancelled && active < concurrency && index < urls.length) {
-      const url = urls[index++];
-      active += 1;
-      void preloadImage(url, 'low').catch(() => {}).finally(() => { active -= 1; pump(); });
+  const timer = window.setTimeout(async () => {
+    for (const url of urls) {
+      if (speculativeLoad) await speculativeLoad.catch(() => {});
+      if (cancelled) return;
+      if (isDecoded(url)) continue;
+      const request = preloadImage(url, 'low');
+      speculativeLoad = request;
+      try { await request; } catch { /* a later visible request can retry */ }
+      if (speculativeLoad === request) speculativeLoad = undefined;
     }
-  };
-  pump();
-  return () => { cancelled = true; };
+  }, 160);
+  return () => { cancelled = true; clearTimeout(timer); };
 }

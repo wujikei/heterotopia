@@ -21,8 +21,9 @@ let loading: Promise<void> | undefined;
 let modernLoading: Promise<void> | undefined;
 
 export const isStoryReady = (campaign: Campaign = 'original') => campaign === 'overseas' ? modernReady : campaign === 'shenci' ? shenciReady : ready;
+export const isShenciOpeningScene = (sceneId: string) => shenciOpeningIds.has(sceneId);
 export const isSceneReady = (campaign: Campaign, sceneId: string) =>
-  campaign === 'shenci' && shenciOpeningIds.has(sceneId) ? shenciOpeningReady : isStoryReady(campaign);
+  campaign === 'shenci' && isShenciOpeningScene(sceneId) ? shenciOpeningReady : isStoryReady(campaign);
 
 function installShenciScenes(scenes: Scene[]) {
   for (const scene of scenes) SHENCI_SCENES[shenciScenePositions.get(scene.id)!] = scene;
@@ -38,7 +39,7 @@ function loadShenciOpening(): Promise<void> {
 
 /** The prologue is independently playable. The main story also needs it for chapter replay. */
 export function loadSceneStory(campaign: Campaign, sceneId: string): Promise<void> {
-  return campaign === 'shenci' && shenciOpeningIds.has(sceneId) ? loadShenciOpening() : loadStory(campaign);
+  return campaign === 'shenci' && isShenciOpeningScene(sceneId) ? loadShenciOpening() : loadStory(campaign);
 }
 
 function loadOriginalStory(): Promise<void> {

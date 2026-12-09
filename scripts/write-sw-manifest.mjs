@@ -1,4 +1,4 @@
-import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 
 const dist = new URL('../dist/', import.meta.url);
@@ -11,34 +11,27 @@ async function walk(folder = '') {
   }
 }
 await walk();
-const digest = createHash('sha256');
+const build = createHash('sha256');
+const media = createHash('sha256');
 const source = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
-digest.update(source);
-for (const name of files.sort()) { digest.update(name); digest.update(await readFile(new URL(name, dist))); }
-const version = digest.digest('hex').slice(0, 16);
+build.update(source);
+for (const name of files.sort()) {
+  const bytes = await readFile(new URL(name, dist));
+  const digest = /^(?:audio|art|art-original)\//.test(name) ? media : build;
+  digest.update(name + '\0' + bytes.length + '\0');
+  digest.update(bytes);
+}
+const mediaVersion = media.digest('hex').slice(0, 12);
+const version = build.update(mediaVersion).digest('hex').slice(0, 16);
+const index = await readFile(new URL('index.html', dist), 'utf8');
+const entryAssets = [...index.matchAll(/(?:src|href)="\.\/(assets\/[^"]+)"/g)].map(match => match[1]);
+// Other stories, locales and reading art are cached when actually used.
 const precache = [
-  'index.html', 'favicon.svg',
-  ...files.filter(name => /^assets\/.*\.(js|css)$/.test(name)),
-  ...['story-serif-ui', 'story-serif-ui-semibold', 'story-serif-metadata', 'story-serif-regular', 'story-serif-semibold', 'story-latin', 'story-japanese'].map(name => `fonts/${name}.woff2`),
+  'index.html', 'favicon.svg', ...new Set(entryAssets),
+  'fonts/story-serif-ui.woff2', 'fonts/story-serif-ui-semibold.woff2',
 ];
-for (const name of precache) if (!files.includes(name)) throw new Error(`Precache asset missing: ${name}`);
-// Art and audio live in a cache keyed only by their own content, so a release
-// that changes code but not media keeps the gallery on the reader's disk.
-const media = [];
-async function walkMedia(root, folder = '') {
-  const base = new URL(`${root}/`, dist);
-  for (const entry of await readdir(new URL(folder, base), { withFileTypes: true })) {
-    if (entry.isDirectory()) await walkMedia(root, `${folder}${entry.name}/`);
-    else if (/\.(?:webp|avif|png|jpe?g|mp3|m4a|ogg)$/.test(entry.name)) {
-      const file = new URL(`${folder}${entry.name}`, base);
-      media.push(`${root}/${folder}${entry.name}:${(await stat(file)).size}`);
-    }
-  }
-}
-for (const root of ['art', 'art-original', 'audio']) {
-  try { await walkMedia(root); } catch { /* a build without this folder */ }
-}
-const mediaVersion = createHash('sha256').update(media.sort().join('\n')).digest('hex').slice(0, 12);
+if (!entryAssets.length) throw new Error('Could not find the built entry assets');
+for (const name of precache) if (!files.includes(name)) throw new Error('Precache asset missing: ' + name);
 const manifest = `const BUILD_VERSION = ${JSON.stringify(version)};\nconst MEDIA_VERSION = ${JSON.stringify(mediaVersion)};\nconst PRECACHE_URLS = ${JSON.stringify(precache)};`;
 await writeFile(new URL('sw.js', dist), source.replace('/* __BUILD_MANIFEST__ */', manifest));
 console.log(`Service worker ${version}: ${precache.length} precached files; the selected title image warms after installation.`);
