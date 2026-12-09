@@ -65,6 +65,7 @@ try {
   await page.screenshot({path:path.join(out,'01-首页-三卷与旧版.png')});
   await page.getByRole('button',{name:'启程',exact:true}).click();
   await page.locator('.app--play').waitFor(); await page.evaluate(()=>document.querySelector('[data-testid="chapter-intro"]')?.click());
+  await page.getByRole('button',{name:/^方言版/}).click();
   await page.getByTestId('dialogue-text').waitFor();
   assert.match(await page.getByTestId('dialogue-text').getAttribute('data-beat-id'),/^shenci-d-0-1:/);
   assert.equal(await page.locator('.location-name').innerText(), '夜梦 · 船底的敲击');

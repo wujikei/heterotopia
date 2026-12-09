@@ -216,11 +216,11 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   // every face, every print and every ending, in all three campaigns at once.
   useEffect(() => {
     const unlockOnShortcut = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.key.toLowerCase() !== 'u') return;
+      if (event.repeat || !(event.ctrlKey || event.metaKey) || !event.shiftKey || event.key.toLowerCase() !== 'u') return;
       event.preventDefault();
       void unlockEverything().then(written => {
         setProfile(loadProfile(campaign));
-        notify(written ? '已全部解锁' : '解锁未能写入存储');
+        notify(written ? '已全部解锁' : '未能全部解锁，请检查网络或存储后重试。');
       });
     };
     window.addEventListener('keydown', unlockOnShortcut);

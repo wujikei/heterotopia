@@ -1047,5 +1047,7 @@
   " · {0} 节": " · Sections: {0}",
   "本节 · {0}": "Section · {0}",
   "V6 归档阅读": "V6 archive",
-  "播放当前语言已有的配音，音量跟随音效。": "Play available voice lines in the current language. Uses the effects volume."
+  "播放当前语言已有的配音，音量跟随音效。": "Play available voice lines in the current language. Uses the effects volume.",
+  "已全部解锁": "All entries unlocked",
+  "未能全部解锁，请检查网络或存储后重试。": "Could not unlock everything. Check the connection or storage and try again."
 }
