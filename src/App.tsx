@@ -1,4 +1,5 @@
 import { motherVoiceEventId, spokenVoiceFor } from './motherVoice';
+import { unlockEverything } from './unlock';
 import { setVoiceLanguage, setVoicePack, voicePack, voicePackOf } from './voicePack';
 import { activateLanguage, getLanguage, loadLanguage, localizeChoice, localizePage, t, tr, useLocale } from './i18n';
 import { AudioButton } from './components/AudioButton';
@@ -209,8 +210,21 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     clearTimeout(toastTimer.current); setToast(message); setToastKey(v => v + 1);
     toastTimer.current = window.setTimeout(() => setToast(''), 2400);
   }, []);
-  const stopSkipping = useCallback(() => { setSkipping(false); setHoldingSkip(false); }, []);
-  const clearChoiceTimers = useCallback(() => {
+  // Local edition shortcut: Ctrl/⌘+Shift+U fills the notebook — every chapter,
+  // every face, every print and every ending, in all three campaigns at once.
+  useEffect(() => {
+    const unlockOnShortcut = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey) || !event.shiftKey || event.key.toLowerCase() !== 'u') return;
+      event.preventDefault();
+      void unlockEverything().then(written => {
+        setProfile(loadProfile(campaign));
+        notify(written ? '已全部解锁' : '解锁未能写入存储');
+      });
+    };
+    window.addEventListener('keydown', unlockOnShortcut);
+    return () => window.removeEventListener('keydown', unlockOnShortcut);
+  }, [campaign, notify]);
+  const stopSkipping = useCallback(() => { setSkipping(false); setHoldingSkip(false); }, []);  const clearChoiceTimers = useCallback(() => {
     ++choiceRequest.current;
     clearTimeout(choiceTimer.current); choiceTimer.current = 0;
     clearTimeout(stampTimer.current); stampTimer.current = 0;
