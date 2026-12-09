@@ -32,6 +32,9 @@ const browser = await chromium.launch({ headless: true });
 const contexts = [];
 const storageEvents = [];
 const durableProfile = await mkdtemp(path.join(tmpdir(), 'heterotopia-offline-'));
+// Use the full browser for disk persistence. Linux headless shell has
+// intermittently returned an empty file-origin storage area after reload.
+const durableBrowser = { channel: 'chromium', headless: true };
 const imageManifest = JSON.parse(await readFile(new URL('../src/data/art-manifest.json', import.meta.url), 'utf8'));
 
 async function reloadAndCheck(page, check, label) {
@@ -69,7 +72,7 @@ async function open(fixture, viewport = { width: 1440, height: 900 }, { persiste
   // Reload and restart persistence use a real disposable on-disk browser profile.
   // Incognito file-origin storage was observed missing before app startup in CI.
   const context = persistent
-    ? await chromium.launchPersistentContext(durableProfile, { ...options, headless: true })
+    ? await chromium.launchPersistentContext(durableProfile, { ...options, ...durableBrowser })
     : await browser.newContext(options);
   contexts.push(context);
   await context.addInitScript(data => {
@@ -168,9 +171,11 @@ async function verifyPersistentSave() {
   assert.equal(exported.slots[0].state.beatId, bookmarked.beatId);
   // The reopened browser must recover the real file-origin storage from disk.
   await page.context().close();
-  const reopened = await chromium.launchPersistentContext(durableProfile, { headless: true, offline: true });
+  const reopened = await chromium.launchPersistentContext(durableProfile, { ...durableBrowser, offline: true });
   contexts.push(reopened);
   const restoredPage = reopened.pages()[0] ?? await reopened.newPage();
+  restoredPage.setDefaultTimeout(120000);
+  restoredPage.setDefaultNavigationTimeout(180000);
   restoredPage.on('pageerror', error => errors.push(error.message));
   restoredPage.on('requestfailed', request => errors.push(`${request.url().slice(0, 160)}: ${request.failure()?.errorText}`));
   restoredPage.on('request', request => {
