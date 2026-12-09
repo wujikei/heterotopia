@@ -85,6 +85,10 @@ async function open(fixture, viewport = { width: 1440, height: 900 }, { persiste
     }
   }, fixture);
   const page = context.pages()[0] ?? await context.newPage();
+  // The single-file edition embeds every master as inert text and can take well
+  // over the default 30 s to parse on a cold, shared CI runner.
+  page.setDefaultTimeout(120000);
+  page.setDefaultNavigationTimeout(180000);
   page.on('console', message => {
     if (message.text().startsWith('portable-settings-at-navigation')) {
       storageEvents.push({ context: contexts.indexOf(context), value: message.text() });
