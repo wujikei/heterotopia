@@ -9,7 +9,7 @@ const CACHE = `${PREFIX}${BUILD_VERSION}`;
 const MEDIA_CACHE = `${PREFIX}media-${MEDIA_VERSION}`;
 const INDEX = new URL('index.html', SCOPE).href;
 const absolute = path => new URL(path, SCOPE).href;
-const isMedia = path => /^\/(?:audio|art|art-original)\//.test(path);
+const isMedia = path => /^(?:audio|art|art-original)\//.test(path);
 
 async function store(cache, request, response) {
   const bytes = await response.arrayBuffer();
@@ -98,10 +98,11 @@ async function navigation(event) {
 
 async function cachedAsset(request, event) {
   const path = new URL(request.url).pathname;
-  const cache = await caches.open(isMedia(path) ? MEDIA_CACHE : CACHE);
+  const relative = path.slice(SCOPE.pathname.length);
+  const cache = await caches.open(isMedia(relative) ? MEDIA_CACHE : CACHE);
   let response = await cache.match(request, { ignoreSearch: true });
   if (!response && path.includes('/assets/')) {
-    for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE)) {
+    for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX) && key !== CACHE && key !== MEDIA_CACHE)) {
       response = await (await caches.open(key)).match(request, { ignoreSearch: true });
       if (response) break;
     }

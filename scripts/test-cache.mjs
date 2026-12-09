@@ -170,8 +170,12 @@ try {
     await page.getByRole('heading', { name: '异托邦' }).waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('heterotopia.v1.autosave')), saved);
     const cachesKept = await page.evaluate(() => caches.keys());
-    assert.equal(cachesKept.length, 2);
-    console.log(`${name}: update ${version} preserved the save and kept only two cache generations.`);
+    // Two build generations (current plus the one old tabs may still import from)
+    // and a single media cache that survives code-only releases.
+    const mediaKept = cachesKept.filter(key => /-media-[a-f0-9]+$/.test(key));
+    assert.equal(cachesKept.length, 3, JSON.stringify(cachesKept));
+    assert.equal(mediaKept.length, 1, JSON.stringify(cachesKept));
+    console.log(`${name}: update ${version} preserved the save, kept two build generations and one media cache.`);
   }
   results.push({ check: 'two explicit updates, no forced reload, save preserved, old cache cleanup', passed: true });
   recovery = true;
