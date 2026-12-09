@@ -38,6 +38,9 @@ const durableBrowser = { channel: 'chromium', headless: true };
 const imageManifest = JSON.parse(await readFile(new URL('../src/data/art-manifest.json', import.meta.url), 'utf8'));
 
 async function reloadAndCheck(page, check, label) {
+  // Chromium batches localStorage writes to disk. In the large file:// render,
+  // a new document can attach to storage before the outgoing write is durable.
+  await page.waitForTimeout(6000);
   await page.reload();
   try {
     await page.waitForFunction(check, null, { polling: 200 });
