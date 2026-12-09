@@ -271,7 +271,9 @@ try {
   }, expected);
   assert.deepEqual(integrity.missing, []);
   assert.deepEqual(integrity.broken, []);
-  assert.equal(integrity.fonts.length, 10);
+  for (const [family, minimum] of [['StorySerif', 7], ['StoryHand', 2], ['StoryLatin', 1], ['StoryJapanese', 1]]) {
+    assert.ok(integrity.fonts.filter(font => font.family === family).length >= minimum, family);
+  }
   assert.ok(integrity.fonts.some(font => font.family === 'StoryJapanese'));
   assert.ok(integrity.fonts.some(font => font.family === 'StoryLatin'));
   assert.ok(integrity.fonts.some(font => font.family === 'StoryHand'));
@@ -312,6 +314,10 @@ try {
   assert.deepEqual(originalIntegrity.missingOriginals, []);
   assert.deepEqual(originalIntegrity.brokenOriginals, []);
   const expectedAudio = JSON.parse(await readFile(new URL('../public/audio/manifest.json', import.meta.url), 'utf8')).files;
+  for (const name of ['shenci-new-voices', 'modern-voices-zh', 'voices-en']) {
+    const bank = JSON.parse(await readFile(new URL('../src/data/' + name + '.json', import.meta.url), 'utf8'));
+    expectedAudio.push(...Object.values(bank).map(({ file, seconds }) => ({ file, seconds, kind: 'voice' })));
+  }
   const audioIntegrity = await page.evaluate(async expectedFiles => {
     const assets = globalThis.__HETEROTOPIA_AUDIO__ ?? {};
     const missing = expectedFiles.filter(item => !assets[item.file]?.startsWith('data:audio/mpeg;base64,')).map(item => item.file);
@@ -338,6 +344,22 @@ try {
   assert.deepEqual(audioIntegrity.brokenAudio, []);
   assert.equal(audioIntegrity.audioAssets, expectedAudio.length);
   await page.context().close();
+  const voicePage = await open();
+  await voicePage.evaluate(() => {
+    const settings = JSON.parse(localStorage.getItem('heterotopia.v1.settings'));
+    localStorage.setItem('heterotopia.v1.settings', JSON.stringify({ ...settings, muted: false, musicVolume: 0, ambienceVolume: 0 }));
+    localStorage.setItem('heterotopia.v1.campaign', '"shenci"');
+    localStorage.setItem('heterotopia.v1.shenci-r2.autosave', JSON.stringify({
+      version: 1, campaign: 'shenci', scriptRevision: 2, sceneId: 'shenci-d-0-1', beatId: 'shenci-d-0-1:19:0',
+      inventory: [], choices: { 'voice-pack': 'new' }, history: [], cycle: 1,
+    }));
+  });
+  await voicePage.goto(gameUrl);
+  await voicePage.getByRole('button', { name: /^续梦/ }).click();
+  await voicePage.getByRole('button', { name: '重听这句配音', exact: true }).click();
+  await voicePage.locator('main[data-mother-speaking="dialogue:shenci-d-0-1:19:0"]').waitFor();
+  await voicePage.context().close();
+
   const importedPage = await open();
   await importedPage.getByRole('button', { name: '阅读设置', exact: true }).click();
   await importedPage.locator('input[type=file]').setInputFiles(testSave);

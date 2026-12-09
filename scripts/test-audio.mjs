@@ -192,7 +192,7 @@ try {
     await page.locator('.sound-unlock-hint').waitFor();
     assert.equal(await page.locator('.sound-unlock-hint').innerText(), '点击开启声音');
     const blocked = await page.evaluate(() => window.__audioTest.contexts.map(context => context.state));
-    assert.ok(blocked.length > 0 && blocked.every(state => state !== 'running'), JSON.stringify(blocked));
+    assert.deepEqual(blocked, [], 'The title does not initialize audio before a gesture');
     // A keyboard event targeted at body must also unlock; it does not bubble through <main>.
     await page.keyboard.press('Shift');
     await waitFor(page, 'music-river-home.mp3');
@@ -540,12 +540,15 @@ try {
     const permittedBrowser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
     try {
       const permitted = await open(undefined, false, false, permittedBrowser);
+      assert.equal(await count(permitted, 'music-river-home.mp3'), 0);
+      assert.deepEqual(await permitted.evaluate(() => window.__audioTest.contexts.map(context => context.state)), []);
+      await permitted.getByRole('button', { name: '点击开启声音', exact: true }).click();
       await waitFor(permitted, 'music-river-home.mp3');
       assert.equal(await count(permitted, 'music-river-home.mp3'), 1);
       assert.ok(await permitted.evaluate(() => window.__audioTest.contexts.some(context => context.state === 'running')));
       await permitted.getByRole('button', { name: '听水集', exact: true }).click();
       await permitted.getByRole('button', { name: '暂停试听', exact: true }).waitFor();
-      checks.push('A browser that permits autoplay starts title music without a gesture and the room immediately reflects it');
+      checks.push('Even a browser that permits autoplay waits for intent before loading audio; title and room share the resulting playback');
     } finally { await permittedBrowser.close(); }
   }
   assert.deepEqual(errors, []);

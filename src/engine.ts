@@ -257,11 +257,11 @@ function logBeat(state: GameState, beat: TextBeat): GameState {
 export function advance(state: GameState, profile: Profile): GameState {
   const restored = restoreEditorialBookmark(state, profile);
   if (restored !== state) return restored;
-  const beat = currentBeat(state, profile);
+  const beats = compileScene(state.sceneId, profile, state);
+  const index = Math.max(0, beats.findIndex(item => item.id === state.beatId));
+  const beat = beats[index];
   if (beat.kind !== 'text') return state;
   const logged = logBeat(state, beat);
-  const beats = compileScene(state.sceneId, profile, state);
-  const index = beats.findIndex(item => item.id === beat.id);
   if (index < beats.length - 1) return { ...logged, beatId: beats[index + 1].id };
   if (isModern(state.sceneId) || isShenci(state.sceneId)) {
     const scene = sceneById(state.sceneId);
@@ -290,7 +290,8 @@ export function choose(state: GameState, profile: Profile, optionKey: string): G
     return enterScene({ ...next, choices: { ...next.choices, 'modern-cycle': 'first-return' }, cycle: state.cycle + 1 }, profile, choice.target!);
   }
   if (isShenci(state.sceneId) && choice.key === 'return' && choice.target === `${SHENCI_FORK}r`) {
-    return enterScene({ ...next, cycle: state.cycle + 1, choices: {} }, profile, choice.target);
+    const pack = state.choices[VOICE_PACK_KEY];
+    return enterScene({ ...next, cycle: state.cycle + 1, choices: pack ? { [VOICE_PACK_KEY]: pack } : {} }, profile, choice.target);
   }
   if (choice.target) return enterScene(next, profile, choice.target);
   const beats = compileScene(next.sceneId, profile, next);

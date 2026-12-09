@@ -13,6 +13,7 @@
     "test:browser": "node scripts/with-preview.mjs scripts/test-browser.mjs",
     "test:interactions": "node --import tsx scripts/with-preview.mjs scripts/test-interactions.mjs",
     "test:sprites": "node --import tsx scripts/with-preview.mjs scripts/test-sprites.mjs",
+    "test:loading": "node scripts/with-preview.mjs scripts/test-loading.mjs",
     "test:perf": "node --import tsx scripts/with-preview.mjs scripts/perf-sprites.mjs",
     "test:portable": "node --import tsx scripts/test-portable.mjs",
     "test:audio": "node --import tsx scripts/with-preview.mjs scripts/test-audio.mjs",

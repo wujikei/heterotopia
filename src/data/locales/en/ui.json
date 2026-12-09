@@ -1046,5 +1046,6 @@
   "此语言用于界面，正文提供中文和英语。": "Story text is available in Chinese and English.",
   " · {0} 节": " · Sections: {0}",
   "本节 · {0}": "Section · {0}",
-  "V6 归档阅读": "V6 archive"
+  "V6 归档阅读": "V6 archive",
+  "播放当前语言已有的配音，音量跟随音效。": "Play available voice lines in the current language. Uses the effects volume."
 }

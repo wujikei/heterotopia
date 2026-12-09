@@ -14,6 +14,7 @@ function device(native = false, initiallyBlocked = false, pendingResume = false,
   let blocked = initiallyBlocked;
   const starts: { key: string; offset: number; stopped: boolean }[] = [];
   const downloads: string[] = [];
+  const signals = new Map<string, AbortSignal | undefined>();
   const held = new Map<string, (response: Response) => void>();
   const contexts: Context[] = [];
   const media: Media[] = [];
@@ -61,16 +62,17 @@ function device(native = false, initiallyBlocked = false, pendingResume = false,
   const replacements = {
     window: { AudioContext: native ? undefined : Context, setTimeout, clearTimeout, setInterval, clearInterval },
     document, Audio: Media,
-    fetch: async (url: string) => {
+    fetch: async (url: string, init?: RequestInit) => {
       downloads.push(url);
       const key = url.split('/').at(-1)!;
+      signals.set(key, init?.signal ?? undefined);
       if (held.has(key)) return new Promise<Response>(resolve => held.set(key, resolve));
       return new Response(url);
     },
   };
   const descriptors = Object.fromEntries(Object.keys(replacements).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   for (const [key, value] of Object.entries(replacements)) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-  return { starts, downloads, contexts, media, document,
+  return { starts, downloads, signals, contexts, media, document,
     hold: (file: string) => held.set(file, () => {}),
     release: (file: string) => { held.get(file)?.(new Response(file)); held.delete(file); },
     allow: () => { blocked = false; }, restore() {
@@ -119,6 +121,7 @@ test('turning a page while the voice downloads clears the reading hold and never
     assert.equal(sound.getSnapshot().dialogue, undefined);
     sound.direct({ ...frame, cue: 'next-page', events: [] });
     assert.equal(sound.getSnapshot().dialoguePending, undefined);
+    assert.equal(mock.signals.get(dialectFile)?.aborted, true);
     mock.release(dialectFile);
     await settle();
     assert.ok(!mock.starts.some(voice => voice.key.endsWith(dialectFile)));

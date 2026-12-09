@@ -1,6 +1,6 @@
 import { motherVoiceEventId, spokenVoiceFor } from './motherVoice';
 import { unlockEverything } from './unlock';
-import { setVoiceLanguage, setVoicePack, voicePack, voicePackOf } from './voicePack';
+import { dialectOnly, setVoiceLanguage, setVoicePack, voicePackOf } from './voicePack';
 import { activateLanguage, getLanguage, loadLanguage, localizeChoice, localizePage, t, tr, useLocale } from './i18n';
 import { AudioButton } from './components/AudioButton';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -27,8 +27,7 @@ import { cgForBeat } from './data/cgs';
 import { MODERN_BLACKOUTS } from './data/modernStaging';
 import { prefetchOrdered, preloadImage } from './preload';
 import { afterFirstScreen } from './idle';
-import { warmReadingFonts } from './fonts';
-import { isSceneReady, isStoryReady, loadSceneStory, loadStory } from './story';
+import { isSceneReady, isShenciOpeningScene, isStoryReady, loadSceneStory, loadStory } from './story';
 import { advance, campaignScenes, canReturn, choose, compileScene, completeEnding, continueEnding, currentBeat, hasKunlun, hasRoyal, newGame, newProfile, recordProgress, restoreEditorialBookmark, revisitScene, SCENES, sceneById } from './engine';
 import { DEFAULT_SETTINGS, exportSave, loadAutosave, loadCampaign, loadProfile, loadSettings, loadSlots, persist as store, validState } from './storage';
 import { scoreFrame } from './score';
@@ -83,12 +82,15 @@ function useTypewriter(id: string | undefined, text: string, speed: number, paus
     completed.current = speed === 0;
     setProgress({ key, count: !paused && speed === 0 ? text.length : 0 });
     if (paused || !text || speed === 0) return;
-    let frame = 0;
+    let frame = 0, displayed = 0;
     const start = performance.now();
     const tick = () => {
       if (completed.current) return;
       const next = Math.min(text.length, Math.floor((performance.now() - start) * speed / 1000));
-      setProgress(previous => previous.key === key && previous.count === next ? previous : { key, count: next });
+      if (next !== displayed) {
+        displayed = next;
+        setProgress({ key, count: next });
+      }
       if (next < text.length) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -224,7 +226,8 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     window.addEventListener('keydown', unlockOnShortcut);
     return () => window.removeEventListener('keydown', unlockOnShortcut);
   }, [campaign, notify]);
-  const stopSkipping = useCallback(() => { setSkipping(false); setHoldingSkip(false); }, []);  const clearChoiceTimers = useCallback(() => {
+  const stopSkipping = useCallback(() => { setSkipping(false); setHoldingSkip(false); }, []);
+  const clearChoiceTimers = useCallback(() => {
     ++choiceRequest.current;
     clearTimeout(choiceTimer.current); choiceTimer.current = 0;
     clearTimeout(stampTimer.current); stampTimer.current = 0;
@@ -250,9 +253,11 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
 
   const scene = game ? sceneById(game.sceneId) : SCENES[0];
   const beats = useMemo(() => screen === 'play' && game ? compileScene(game.sceneId, profile, game) : [], [screen, game, profile]);
-  const beat = beats.find(item => item.id === game?.beatId) ?? beats[0] ?? null;
+  const position = Math.max(0, beats.findIndex(item => item.id === game?.beatId));
+  const beat = beats[position] ?? null;
   setVoiceLanguage(settings.language);
-  setVoicePack(voicePackOf(game?.choices));
+  const selectedVoicePack = voicePackOf(game?.choices);
+  setVoicePack(selectedVoicePack);
   const motherVoice = spokenVoiceFor(beat);
   const motherEvent = motherVoice && beat ? motherVoiceEventId(beat.id) : undefined;
   const motherSpeaking = !!motherEvent && audioState.dialogue === motherEvent;
@@ -284,14 +289,15 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   useEffect(() => {
     if (storyReady || (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
     if (screen === 'home') {
+      if (modal === 'overseas-opening') return afterFirstScreen(() => { void loadStory(campaign).then(() => setStoryReady(true)).catch(() => {}); });
       const target = game?.sceneId ?? openingSceneId;
-      if (!isSceneReady(campaign, target)) return afterFirstScreen(() => {
+      if (campaign === 'shenci' && isShenciOpeningScene(target) && !isSceneReady(campaign, target)) return afterFirstScreen(() => {
         void loadSceneStory(campaign, target).then(() => setStoryReady(isStoryReady(campaign))).catch(() => {});
       });
-    } else if (campaign === 'shenci' && !intro) {
+    } else if (campaign === 'shenci' && scene.next && !isSceneReady(campaign, scene.next)) {
       return afterFirstScreen(() => { void loadStory(campaign).then(() => setStoryReady(true)).catch(() => {}); });
     }
-  }, [screen, storyReady, campaign, game?.sceneId, intro, openingSceneId]);
+  }, [screen, storyReady, campaign, game?.sceneId, scene.next, openingSceneId, modal]);
 
   useEffect(() => {
     persist('settings', settings); sound.update(settings);
@@ -312,7 +318,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
       discontinuous, suppressEffects: discontinuous || isSkipping,
       blocked: !!modal || !!intro, dimmed: !!modal && modal !== 'music', skipping: isSkipping,
     });
-  }, [screen, scene.id, beat, modal, intro, isSkipping, photoVisible]);
+  }, [screen, scene.id, beat, modal, intro, isSkipping, photoVisible, language, selectedVoicePack]);
 
   useEffect(() => {
     if (beat?.id !== 'modern-o-5-7:15:0' && beat?.id !== 'modern-o-5-7:16:0') return;
@@ -320,13 +326,12 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   }, [beat?.id, tone, settings.lightweight]);
 
   useEffect(() => {
-    const activate = (event?: Event) => {
+    const activate = (event: Event) => {
       // Audio controls own this gesture: a capture-phase unlock can rerender a
       // blocked 'enable' into 'mute' before the same pointer/Space click arrives.
-      if (event?.target instanceof Element && event.target.closest('[data-audio-control]')) return;
+      if (event.target instanceof Element && event.target.closest('[data-audio-control], .start-button, .continue-button')) return;
       if (!currentSettings.current.muted && !sound.getSnapshot().unlocked) void sound.unlock(currentSettings.current);
     };
-    activate();
     document.addEventListener('pointerdown', activate, true);
     document.addEventListener('keydown', activate, true);
     return () => {
@@ -357,57 +362,39 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     }
   }, [game?.sceneId, screen, game?.cycle, scene.chapter, scene.title, campaign]);
 
+  const followTarget = scene.redirect && game?.choices[scene.redirect.when.choice] === scene.redirect.when.value
+    ? scene.redirect.target : scene.next;
+  const nextScene = campaign === 'original' ? SCENES[SCENES.indexOf(scene) + 1] : followTarget ? sceneById(followTarget) : undefined;
   useEffect(() => {
-    if (screen !== 'play' || !game) return;
-    const current = compileScene(game.sceneId, currentProfile.current, game);
-    const sceneList = campaignScenes(campaign);
-    const next = scene.script ? scene.next ? sceneById(scene.next) : undefined : sceneList[sceneList.findIndex(item => item.id === game.sceneId) + 1];
-    const upcoming = next && isSceneReady(campaign, next.id) ? compileScene(next.id, currentProfile.current, game) : [];
-    const position = Math.max(0, current.findIndex(item => item.id === game.beatId));
-    const urgentArt = cgForBeat(current[position], scene.id);
-    const activeActor = settings.showSprites && !urgentArt ? actorForBeat(current[position], scene, current) : undefined;
-    const urgent = [preloadImage(asset(overseasArt(urgentArt?.file ?? current[position].background, tone)), 'high')];
-    if (activeActor) urgent.push(preloadImage(asset(portraitCandidatesForActor(activeActor, tone)[0]), 'high'));
-    let cancelled = false;
-    let stopQueue: (() => void) | undefined;
-    // Reading order matters more than category: the next three beats are what
-    // the reader can reach in a second, so their backdrop and face go first,
-    // then the scene's remaining looks, then the scene after this one.
-    const near: string[] = [];
-    const far: string[] = [];
-    const queued = new Set<string>();
-    const schedule = (list: string[], url: string) => {
-      if (queued.has(url)) return;
-      queued.add(url);
-      list.push(url);
+    if (screen !== 'play' || !beat || !game || isSkipping || !pageVisible || modal) return;
+    const upcoming = beats.slice(position + 1, position + 5);
+    const nextBeats = upcoming.length < 4 && nextScene && isSceneReady(campaign, nextScene.id)
+      ? compileScene(nextScene.id, currentProfile.current, game) : [];
+    const urlsFor = (item: typeof beat, location: typeof scene, items: typeof beats) => {
+      const art = cgForBeat(item, location.id);
+      const actor = settings.showSprites && !art ? actorForBeat(item, location, items) : undefined;
+      return [
+        asset(overseasArt(art?.file ?? item.background, tone)),
+        ...(actor ? [asset(portraitCandidatesForActor(actor, tone)[0])] : []),
+      ];
     };
-    for (const [items, location, from] of [[current, scene, position], [upcoming, next, 0]] as const) {
-      if (!location) continue;
-      items.slice(from).forEach((item, offset) => {
-        const list = offset < 3 ? near : far;
-        const art = cgForBeat(item, location.id);
-        schedule(list, asset(overseasArt(art?.file ?? item.background, tone)));
-        const actor = settings.showSprites && !art ? actorForBeat(item, location, items) : undefined;
-        if (actor) schedule(list, asset(portraitCandidatesForActor(actor, tone)[0]));
-      });
-    }
-    // Fetch the rest in reading order without competing with the visible scene.
-    void Promise.allSettled(urgent).then(() => {
-      if (cancelled) return;
-      stopQueue = prefetchOrdered([...near, ...far], 4);
-    });
-    return () => { cancelled = true; stopQueue?.(); };
-  }, [game?.sceneId, game?.cycle, screen, scene, settings.lightweight, settings.showSprites, campaign, tone, storyReady]);
+    const currentArt = new Set(urlsFor(beat, scene, beats));
+    const urls = [...upcoming.flatMap(item => urlsFor(item, scene, beats)),
+      ...nextBeats.slice(0, 2).flatMap(item => urlsFor(item, nextScene!, nextBeats))];
+    return prefetchOrdered([...new Set(urls)].filter(url => !currentArt.has(url)).slice(0, 4));
+  }, [screen, beat, beats, position, nextScene, scene, game, settings.lightweight, settings.showSprites, campaign, tone, storyReady, isSkipping, pageVisible, modal]);
 
-  // Warm the next spoken lines while the current one is still on screen.
   useEffect(() => {
-    if (screen !== 'play' || !beat || !beats.length) return;
-    const position = Math.max(0, beats.findIndex(item => item.id === beat.id));
-    const lines = beats.slice(position, position + 3)
+    if (screen !== 'play' || !beat || isSkipping || !pageVisible || modal) {
+      sound.warmDialogue([]);
+      return;
+    }
+    const lines = beats.slice(position + (intro ? 0 : 1), position + 9)
       .map(item => spokenVoiceFor(item)?.file)
       .filter((file): file is string => !!file);
     sound.warmDialogue(lines);
-  }, [beat?.id, beats, screen, settings.muted, settings.voiceEnabled]);
+    return () => sound.warmDialogue([]);
+  }, [beat, beats, position, screen, language, selectedVoicePack, settings.muted, settings.voiceEnabled, settings.sfxVolume, intro, isSkipping, pageVisible, modal, audioState.unlocked]);
 
   useEffect(() => {
     if (!intro) return;
@@ -415,7 +402,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     return () => clearTimeout(timer);
   }, [intro, settings.reducedMotion]);
 
-  const followingScene = beat && beat.id === beats.at(-1)?.id ? scene.next : undefined;
+  const followingScene = beat && beat.id === beats.at(-1)?.id ? followTarget : undefined;
   const advanceReading = useCallback(() => {
     const state = currentGame.current;
     if (!state || readingLoad.current) return;
@@ -516,30 +503,18 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     try {
       await loadSceneStory(campaign, sceneId);
       setStoryReady(isStoryReady(campaign));
-      const state = restoreEditorialBookmark(stateForReading(), currentProfile.current);
-      const location = sceneById(state.sceneId);
-      const items = compileScene(state.sceneId, currentProfile.current, state);
-      const position = Math.max(0, items.findIndex(item => item.id === state.beatId));
-      const currentCG = cgForBeat(items[position], location.id);
-      const actor = settings.showSprites && !currentCG ? actorForBeat(items[position], location, items) : undefined;
-      const tone = state.overseasIdentity?.tone;
-      const critical = [preloadImage(asset(overseasArt(currentCG?.file ?? items[position].background, tone)), 'high')];
-      if (actor) critical.push(preloadImage(asset(portraitCandidatesForActor(actor, tone)[0]), 'high'));
-      let timer = 0;
-      // Keep a stalled image from blocking the story; loading failures stay retryable.
-      await Promise.race([Promise.allSettled(critical), new Promise(resolve => { timer = window.setTimeout(resolve, 4000); })]);
-      clearTimeout(timer);
-      warmReadingFonts();
-      return state;
+      return restoreEditorialBookmark(stateForReading(), currentProfile.current);
     } catch { setReadingError(true); notify('旅途未能载入，请检查网络后刷新重试。'); return null; }
     finally { readingLoad.current = false; setLoadingReading(false); }
   };
 
   const start = async (identity?: OverseasOpeningIdentity) => {
+    if (readingLoad.current) return;
     setConfirmRestart(false);
-    void sound.unlock(settings); sound.click('bell');
+    void sound.unlock(settings, true);
     const state = await prepareReading(openingSceneId, () => newGame(currentProfile.current, identity));
-    if (!state) return;
+    if (!state) { sound.resumePlayback(); return; }
+    sound.click('bell');
     entryPointerGuardAt.current = performance.now() + 260;
     previousScene.current = state.sceneId; setIntro(openingIntro(state, currentProfile.current));
     setGame(state); setScreen('play'); closeModal(); setAuto(false); stopSkipping(); setHidden(false);
@@ -553,10 +528,10 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   };
 
   const resume = async (state = game) => {
-    if (!state) return;
-    void sound.unlock(settings);
+    if (!state || readingLoad.current) return;
+    void sound.unlock(settings, true);
     const restored = await prepareReading(state.sceneId, () => restoreModernState(state));
-    if (!restored) return;
+    if (!restored) { sound.resumePlayback(); return; }
     audioJump.current = true;
     entryPointerGuardAt.current = performance.now() + 260;
     previousScene.current = restored.sceneId;
@@ -566,7 +541,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
   const toHome = () => { setScreen('home'); closeModal(); setAuto(false); stopSkipping(); setHidden(false); setIntro(null); };
 
   const toggleMute = () => {
-    if (!settings.muted && audioState.needsGesture) { void sound.unlock(settings); return; }
+    if (!settings.muted && audioState.available && !audioState.unlocked) { void sound.unlock(settings); return; }
     const next = { ...settings, muted: !settings.muted };
     changeSettings(next);
   };
@@ -742,9 +717,9 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
 
   const lineKind = beat?.kind !== 'text' ? 'speech' : !beat.speaker ? 'narration' : beat.mood.includes('内心') ? 'inner' : 'speech';
   const homeSeal = language === 'zh' ? '归' : language === 'ja' ? '帰' : 'H';
-  const position = Math.max(0, beats.findIndex(item => item.id === beat?.id));
   const section = scene.sections?.[beat?.section ?? 0];
-  const sectionBeats = section ? beats.filter(item => item.section === beat?.section) : beats;
+  const sectionBeats = useMemo(() => section ? beats.filter(item => item.section === beat?.section) : beats,
+    [beats, section, beat?.section]);
   const sectionPage = section && beat ? Math.max(1, sectionBeats.findIndex(item => item.id === beat.id) + 1) : position + 1;
   const locationName = beat ? locationForBeat(scene, beat) : presentSceneTitle(scene);
   const modalSeals: Record<Settings['language'], Record<ModalName, string>> = {
@@ -768,7 +743,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
     <Atmosphere scene={background} reduced={settings.reducedMotion || blackout} />
 
     {tr(screen === 'home' ? <div className="home-screen" inert={!!modal} onPointerDownCapture={event => { if (confirmRestart && event.target instanceof Element && !event.target.closest('.start-button')) setConfirmRestart(false); }}>
-      <header className="home-header"><button className="brand" onClick={() => openModal('about')} aria-label={t("关于异托邦")}><BoatMark /><span>{t("异托邦")}<small>HETEROTOPIA</small></span></button><div className="home-header-note"><span className="tiny-line" />{t(campaign === 'overseas' ? '汉字、远行与另一条来处' : '一场未尽的楚地远行')}<span className="tiny-line" /></div><div className="header-tools"><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.needsGesture ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton><IconButton label={tr(fullscreen ? '退出全屏' : '全屏')} onClick={() => void toggleFullscreen()}><InkFrame size={19} /></IconButton><IconButton label={t("阅读设置")} onClick={() => openModal('settings')}><InkWind size={20} /></IconButton></div></header>
+      <header className="home-header"><button className="brand" onClick={() => openModal('about')} aria-label={t("关于异托邦")}><BoatMark /><span>{t("异托邦")}<small>HETEROTOPIA</small></span></button><div className="home-header-note"><span className="tiny-line" />{t(campaign === 'overseas' ? '汉字、远行与另一条来处' : '一场未尽的楚地远行')}<span className="tiny-line" /></div><div className="header-tools"><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.available && !audioState.unlocked ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton><IconButton label={tr(fullscreen ? '退出全屏' : '全屏')} onClick={() => void toggleFullscreen()}><InkFrame size={19} /></IconButton><IconButton label={t("阅读设置")} onClick={() => openModal('settings')}><InkWind size={20} /></IconButton></div></header>
       <div className="home-body">
         <div className="home-eyebrow"><span className="vermillion-seal">{campaign === 'overseas' ? '何' : homeSeal}</span><span>{t(campaign === 'overseas' ? '海外现代篇 · 叙事视觉小说' : '东方奇幻 · 叙事视觉小说')}</span></div>
         <h1 className="home-title">{t("异托邦")}<span className="title-dust">·</span></h1>
@@ -787,7 +762,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
         <div className="home-library">{tr(LIBRARY.map(item => <button key={item.name} onClick={() => openModal(item.name)}><item.icon size={18} /><span>{tr(item.text)}</span></button>))}</div>
       </div>
       <div className="home-side-poem" aria-hidden="true"><span>{t(campaign === 'overseas' ? '曰遂古之初' : '一条河，两片夜。')}</span><i /><span>{t(campaign === 'overseas' ? '谁传道之' : '循着水声，回家。')}</span></div>
-      <footer className="home-footer"><button className="headphone-note" onClick={() => openModal('music')} aria-label={t("听水集")}><InkDrop size={16} /><span>{t("听水集 · 原声重听")}{tr(audioState.needsGesture && audioState.available && !settings.muted && <small className="sound-unlock-hint">{t("点击开启声音")}</small>)}</span></button><span className="home-edition">{t(campaign === 'overseas' ? '现代出发 · 两次归来 · 山顶落日' : campaign === 'shenci' ? '天问七夜 · 两次返场' : '八十一场故事')}{' '}<i />{' '}{t(campaign === 'overseas' ? '林越 · 海外现代篇' : campaign === 'shenci' ? '沈辞 · 完整剧情新版' : 'V6 完整版')}</span><button className="about-link" onClick={() => openModal('about')}>{t("关于此梦")}{' '}<CircleHelp size={13} strokeWidth={1.3} /></button></footer>
+      <footer className="home-footer"><button className="headphone-note" onClick={() => openModal('music')} aria-label={t("听水集")}><InkDrop size={16} /><span>{t("听水集 · 原声重听")}{tr(!audioState.unlocked && audioState.available && !settings.muted && <small className="sound-unlock-hint">{t("点击开启声音")}</small>)}</span></button><span className="home-edition">{t(campaign === 'overseas' ? '现代出发 · 两次归来 · 山顶落日' : campaign === 'shenci' ? '天问七夜 · 两次返场' : '八十一场故事')}{' '}<i />{' '}{t(campaign === 'overseas' ? '林越 · 海外现代篇' : campaign === 'shenci' ? '沈辞 · 完整剧情新版' : 'V6 完整版')}</span><button className="about-link" onClick={() => openModal('about')}>{t("关于此梦")}{' '}<CircleHelp size={13} strokeWidth={1.3} /></button></footer>
       <div className="home-coordinate" aria-hidden="true"><span>{campaign === 'overseas' ? '何' : '19:37'}</span><i />{campaign === 'overseas' ? 'THE QUESTION THAT TAKES YOU HOME' : 'THE MOMENT BEFORE THE WATER'}</div>
     </div> : game && beat ? <div className="game-screen" ref={readingRef} tabIndex={-1} inert={!!modal} onClickCapture={event => {
       if (event.detail > 0 && event.target instanceof Element && event.target.closest('button') && !event.target.closest('.dialogue-advance')) readingRef.current?.focus({ preventScroll: true });
@@ -795,7 +770,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
       if (scrollingText && event.target instanceof Element && event.target.closest('.dialogue-scroll')) return;
       if (event.deltaY < -8 && !modal && !intro && !hidden && beat.kind === 'text') openModal('history');
     }}>
-      {tr(beat.kind !== 'ending' && <header className="game-header" inert={hidden || !!intro}><button className="game-location" onClick={() => openModal('chapters')} aria-label={t("查看行迹")}><span className="location-copy"><span className="location-chapter">{tr(presentChapterTitle(scene))}</span><span className="location-name" title={section?.title ?? locationName}>{tr(section?.title ?? locationName)}</span></span><ChevronDown size={13} strokeWidth={1.2} /></button><div className="header-tools"><button className="memory-button" onClick={() => openModal('journal')} aria-label={t("打开旅人手记")}>{campaign === 'overseas' ? <span className="modern-seal-mark">何</span> : <BoneMark royal={hasRoyal(profile)} kunlun={hasKunlun(profile)} small />}</button><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.needsGesture ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton>{tr(audioState.needsGesture && !settings.muted && <span className="sound-unlock-hint">{t("点击开启声音")}</span>)}<IconButton label={t("打开菜单")} onClick={() => openModal('menu')}><InkMenu size={21} /></IconButton></div></header>)}
+      {tr(beat.kind !== 'ending' && <header className="game-header" inert={hidden || !!intro}><button className="game-location" onClick={() => openModal('chapters')} aria-label={t("查看行迹")}><span className="location-copy"><span className="location-chapter">{tr(presentChapterTitle(scene))}</span><span className="location-name" title={section?.title ?? locationName}>{tr(section?.title ?? locationName)}</span></span><ChevronDown size={13} strokeWidth={1.2} /></button><div className="header-tools"><button className="memory-button" onClick={() => openModal('journal')} aria-label={t("打开旅人手记")}>{campaign === 'overseas' ? <span className="modern-seal-mark">何</span> : <BoneMark royal={hasRoyal(profile)} kunlun={hasKunlun(profile)} small />}</button><IconButton audioControl label={tr(settings.muted ? '开启声音' : audioState.available && !audioState.unlocked ? '点击开启声音' : '静音')} onClick={toggleMute}><InkBell muted={settings.muted} size={20} /></IconButton>{tr(audioState.needsGesture && !settings.muted && <span className="sound-unlock-hint">{t("点击开启声音")}</span>)}<IconButton label={t("打开菜单")} onClick={() => openModal('menu')}><InkMenu size={21} /></IconButton></div></header>)}
       <div className="sr-only" aria-live="polite" aria-atomic="true">{tr(!intro && !modal && !hidden && !isSkipping && beat.kind === 'text' ? t("{0}{1}", beat.speaker ? t("{0}：", beat.speaker) : '', text) : '')}</div>
       {tr(loadingReading && !modal && <p className="reading-load" role="status">{t("正在载入旅途…")}</p>)}
       {tr(showReadingHint && !intro && !modal && !hidden && !auto && !isSkipping && beat.kind === 'text' && <aside className="reading-hint" aria-label={t("阅读提示")}><CircleHelp size={16} aria-hidden="true" /><p>{t("点击画面继续，点「回看」重读。")}<small>{t("更多操作可在阅读设置中查看。")}</small></p><button onClick={dismissReadingHint}>{t("知道了")}</button></aside>)}
@@ -809,7 +784,7 @@ function CampaignApp({ campaign, onCampaign }: { campaign: Campaign; onCampaign:
           <div className="dialogue-mist" aria-hidden="true" />
           <div className="dialogue-body">
             {tr(relic && !hidden && !intro && <button className="relic-cue" data-relic={relic.id} onClick={() => { openModal('journal', { keepAuto: true }); setJournalRelic(relic.id); }} aria-label={tr(t("细看{0}", relic.title))}><InkBrush size={15} /><span>{t("物笺 ·")}{' '}{tr(relic.title)}</span><ArrowRight size={13} /></button>)}
-            {tr(beat.speaker && <div className="speaker"><span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && settings.voiceEnabled !== false && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro || voicePending} aria-label={t(voicePack() === 'new' ? '重听这句配音' : '重听母亲这句')} aria-busy={voicePending || undefined} onClick={() => sound.replayDialogue(motherEvent, currentSettings.current)}>{t('重听配音')}</button>}</div>)}
+            {tr((beat.speaker || motherEvent) && <div className="speaker">{tr(beat.speaker && <span className="speaker-seal"><strong>{tr(beat.speaker)}</strong></span>)}{tr(beat.mood && <span className="speaker-mood">{tr(beat.mood)}</span>)}{motherEvent && settings.voiceEnabled !== false && <button className="mother-voice-replay" type="button" disabled={settings.muted || !settings.sfxVolume || isSkipping || !!intro || voicePending} aria-label={t(dialectOnly(beat) ? '重听母亲这句' : '重听这句配音')} aria-busy={voicePending || undefined} onClick={() => sound.replayDialogue(motherEvent, currentSettings.current)}>{t('重听配音')}</button>}</div>)}
             <div ref={dialogueScroll} className="dialogue-scroll" tabIndex={scrollingText ? 0 : undefined} role={scrollingText ? 'region' : undefined} aria-label={scrollingText ? t('滚动阅读本页') : undefined}>
               <button className="dialogue-advance" onClick={event => next(event.detail > 0 ? { x: event.clientX, y: event.clientY } : { x: -9999, y: -9999 })} aria-label={tr(typing.done ? '继续' : '立即显示全文')}><p className="dialogue-text" data-testid="dialogue-text" data-beat-id={beat.id} aria-label={text}><span aria-hidden="true">{text.slice(0, typing.count)}</span><span aria-hidden="true" className="unrevealed">{text.slice(typing.count)}</span><span className={`advance-indicator ${typing.done ? 'is-ready' : ''}`} aria-hidden="true" /></p></button>
             </div>
